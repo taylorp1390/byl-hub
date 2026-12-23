@@ -569,6 +569,7 @@ body{background:var(--navy);color:var(--white);font-family:'Inter',sans-serif;fo
   </div>
 </footer>
 
+<script src="roster.js"></script>
 <script>
 const TEAM_LOGOS = {
   "sharks": "data:image/png;base64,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",
@@ -590,16 +591,7 @@ const LEAGUE = {
   topPerformer: null  // computed dynamically from GAME_STATS
 };
 
-const TEAMS_BASE = [
-  { id:"flight",    name:"Flight",         captain:"Aaron Calixte"  },
-  { id:"exscape",   name:"Exscape Dribble",captain:"Manny Monteiro" },
-  { id:"oneforall", name:"One For All",    captain:"Jake Tulloch"   },
-  { id:"grimwolves",name:"Grim Wolves",    captain:"Tafari Kidd"    },
-  { id:"sharks",    name:"Sharks",         captain:"Kevin Lambert"  },
-  { id:"havoc",     name:"Havoc",          captain:"Allen Abunaw"   },
-  { id:"renegades", name:"Renegades",      captain:"Cam Moniz"      },
-  { id:"bruisers",  name:"Bruisers",       captain:"Sean McCall"    },
-];
+// Teams and players live in roster.js, shared with the Scorekeeper.
 
 // Build TEAMS dynamically from SCHEDULE results
 function buildTeams() {
@@ -680,6 +672,8 @@ function getStreaks() { return buildStreaks(); }
 var TEAMS = null; // populated in DOMContentLoaded
 var TEAM_STREAKS = {}; // populated in DOMContentLoaded
 
+// Scores here and in GAME_STATS headers are the OFFICIAL finals from the league
+// results sheet. Player points in a box score can add up to a different total.
 const SCHEDULE = [
   {
     week:1, date:"Sun, Sep 27, 2026", label:"Week 1",
@@ -693,10 +687,10 @@ const SCHEDULE = [
   {
     week:2, date:"Sun, Oct 4, 2026", label:"Week 2",
     games:[
-      { time:"7:00 PM", home:"Sharks",         away:"One For All",    court:"Court 1", homeScore:60, awayScore:90, status:"final" },
-      { time:"7:00 PM", home:"Bruisers",       away:"Flight",         court:"Court 2", homeScore:56, awayScore:91, status:"final" },
-      { time:"8:00 PM", home:"Renegades",      away:"Exscape Dribble",court:"Court 1", homeScore:82, awayScore:102, status:"final" },
-      { time:"8:00 PM", home:"Havoc",          away:"Grim Wolves",    court:"Court 2", homeScore:77, awayScore:72, status:"final" },
+      { time:"7:00 PM", home:"Sharks",         away:"One For All",    court:"Court 1", homeScore:62, awayScore:92, status:"final" },
+      { time:"7:00 PM", home:"Bruisers",       away:"Flight",         court:"Court 2", homeScore:59, awayScore:91, status:"final" },
+      { time:"8:00 PM", home:"Renegades",      away:"Exscape Dribble",court:"Court 1", homeScore:82, awayScore:104, status:"final" },
+      { time:"8:00 PM", home:"Havoc",          away:"Grim Wolves",    court:"Court 2", homeScore:79, awayScore:74, status:"final" },
     ]
   },
   {
@@ -759,93 +753,6 @@ const SCHEDULE = [
   },
 ];
 
-// ROSTERS — identity only; stats computed dynamically by buildPlayers()
-const PLAYERS_BASE = [
-  // FLIGHT
-  { id:"p1",   name:"Aaron Calixte",      team:"flight",    teamName:"Flight",         num:"1",   captain:true },
-  { id:"p2",   name:"Aly Tran",           team:"flight",    teamName:"Flight",         num:"3"  },
-  { id:"p3",   name:"Ronnie Turner",      team:"flight",    teamName:"Flight",         num:"6"  },
-  { id:"p4",   name:"Shane Coleman",      team:"flight",    teamName:"Flight",         num:"—"  },
-  { id:"p5",   name:"Kevin Bui",          team:"flight",    teamName:"Flight",         num:"5"  },
-  { id:"p6",   name:"Saleek Marshall",    team:"flight",    teamName:"Flight",         num:"29" },
-  { id:"p7",   name:"Arinze Obiora",      team:"flight",    teamName:"Flight",         num:"3"  },
-  { id:"p8",   name:"Tim Clifford",       team:"flight",    teamName:"Flight",         num:"00" },
-  // EXSCAPE DRIBBLE
-  { id:"p9",   name:"Manny Monteiro",     team:"exscape",   teamName:"Exscape Dribble",num:"11",  captain:true },
-  { id:"p10",  name:"Anthony Petrilli",   team:"exscape",   teamName:"Exscape Dribble",num:"—"  },
-  { id:"p11",  name:"Elton Fonseca",      team:"exscape",   teamName:"Exscape Dribble",num:"—"  },
-  { id:"p12",  name:"Aaron Jaynes",       team:"exscape",   teamName:"Exscape Dribble",num:"24" },
-  { id:"p13",  name:"Larry Fonseca",      team:"exscape",   teamName:"Exscape Dribble",num:"—"  },
-  { id:"p14",  name:"Njavan Stewart",     team:"exscape",   teamName:"Exscape Dribble",num:"00" },
-  { id:"p15",  name:"Amarilsom Lopes",    team:"exscape",   teamName:"Exscape Dribble",num:"0"  },
-  { id:"p16",  name:"Jamal Brown",        team:"exscape",   teamName:"Exscape Dribble",num:"50" },
-  { id:"p17",  name:"Mike Noonan",        team:"exscape",   teamName:"Exscape Dribble",num:"34" },
-  { id:"p17b", name:"Phil Leotsakos",     team:"exscape",   teamName:"Exscape Dribble",num:"14" },
-  // RENEGADES
-  { id:"p18",  name:"Cam Moniz",          team:"renegades", teamName:"Renegades",      num:"24",  captain:true },
-  { id:"p19",  name:"Jimmie Melton",      team:"renegades", teamName:"Renegades",      num:"32" },
-  { id:"p20",  name:"Wally Callam",       team:"renegades", teamName:"Renegades",      num:"2"  },
-  { id:"p21",  name:"Rudy Jean",          team:"renegades", teamName:"Renegades",      num:"6"  },
-  { id:"p22",  name:"Precious Okoh",      team:"renegades", teamName:"Renegades",      num:"—"  },
-  { id:"p23",  name:"Calvin Pierre",      team:"renegades", teamName:"Renegades",      num:"—"  },
-  { id:"p24",  name:"Chris Bazile",       team:"renegades", teamName:"Renegades",      num:"—"  },
-  { id:"p25",  name:"Clayton McLaren",    team:"renegades", teamName:"Renegades",      num:"0"  },
-  // SHARKS
-  { id:"p26",  name:"Kevin Lambert",      team:"sharks",    teamName:"Sharks",         num:"—",   captain:true },
-  { id:"p27",  name:"DJ Beckford",        team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p28",  name:"MJ Cardoso",         team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p29",  name:"Pat McCarthy",       team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p30",  name:"Nick Simpson",       team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p31",  name:"Ryan Hayes",         team:"sharks",    teamName:"Sharks",         num:"77" },
-  { id:"p32",  name:"Tony Eddy",          team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p33",  name:"Tyrell Smith",       team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p34",  name:"Sayvon Houston",     team:"sharks",    teamName:"Sharks",         num:"—"  },
-  { id:"p34b", name:"Rashon",             team:"sharks",    teamName:"Sharks",         num:"6",   fillIn:true },
-  { id:"p34c", name:"Nick",               team:"sharks",    teamName:"Sharks",         num:"000", fillIn:true },
-  { id:"p34d", name:"Dj",                 team:"sharks",    teamName:"Sharks",         num:"33",  fillIn:true },
-  { id:"p34e", name:"K.L",               team:"sharks",    teamName:"Sharks",         num:"00",  fillIn:true },
-  { id:"p34f", name:"Fill-In",            team:"sharks",    teamName:"Sharks",         num:"00",  fillIn:true },
-  { id:"p34g", name:"Fill-In",            team:"sharks",    teamName:"Sharks",         num:"00",  fillIn:true },
-  { id:"p34h", name:"Wilson Monteiro",     team:"sharks",    teamName:"Sharks",         num:"7"  },
-  // HAVOC
-  { id:"p35",  name:"Allen Abunaw",       team:"havoc",     teamName:"Havoc",          num:"37",  captain:true },
-  { id:"p36",  name:"Andrew Valle",       team:"havoc",     teamName:"Havoc",          num:"35" },
-  { id:"p37",  name:"Bill Pierre",        team:"havoc",     teamName:"Havoc",          num:"3"  },
-  { id:"p38",  name:"Carlos Andrade",     team:"havoc",     teamName:"Havoc",          num:"11" },
-  { id:"p39",  name:"Amare Appleberry",   team:"havoc",     teamName:"Havoc",          num:"00" },
-  { id:"p40",  name:"Vant Thompson",      team:"havoc",     teamName:"Havoc",          num:"—"  },
-  { id:"p41",  name:"Christian Hon",      team:"havoc",     teamName:"Havoc",          num:"00" },
-  { id:"p42",  name:"Taymien Cherry",     team:"havoc",     teamName:"Havoc",          num:"—"  },
-  // ONE FOR ALL
-  { id:"p43",  name:"Jake Tulloch",       team:"oneforall", teamName:"One For All",    num:"30",  captain:true },
-  { id:"p44",  name:"Andy Groh",          team:"oneforall", teamName:"One For All",    num:"33" },
-  { id:"p45",  name:"Charlie Large",      team:"oneforall", teamName:"One For All",    num:"42" },
-  { id:"p46",  name:"Eddy Aldama",        team:"oneforall", teamName:"One For All",    num:"00" },
-  { id:"p47",  name:"Josh Santos",        team:"oneforall", teamName:"One For All",    num:"00" },
-  { id:"p48",  name:"Brandan Burke",      team:"oneforall", teamName:"One For All",    num:"—"  },
-  { id:"p49",  name:"John Ward",          team:"oneforall", teamName:"One For All",    num:"00" },
-  { id:"p50",  name:"Ethan Gaffney",      team:"oneforall", teamName:"One For All",    num:"—"  },
-  { id:"p50b", name:"Jake Tulloch",       team:"oneforall", teamName:"One For All",    num:"30",  fillIn:true },
-  // BRUISERS
-  { id:"p51",  name:"Sean McCall",        team:"bruisers",  teamName:"Bruisers",       num:"5",   captain:true },
-  { id:"p52",  name:"Rashad Davis",       team:"bruisers",  teamName:"Bruisers",       num:"21" },
-  { id:"p53",  name:"Mission Vieira",     team:"bruisers",  teamName:"Bruisers",       num:"8"  },
-  { id:"p54",  name:"Randy Jean-Francois",team:"bruisers",  teamName:"Bruisers",       num:"42" },
-  { id:"p55",  name:"Chris Torres Rivera",team:"bruisers",  teamName:"Bruisers",       num:"08" },
-  { id:"p56",  name:"Lury Assombo",       team:"bruisers",  teamName:"Bruisers",       num:"4"  },
-  // GRIM WOLVES
-  { id:"p57",  name:"Tafari Kidd",        team:"grimwolves",teamName:"Grim Wolves",    num:"8",   captain:true },
-  { id:"p58",  name:"Mike Ward",          team:"grimwolves",teamName:"Grim Wolves",    num:"30" },
-  { id:"p59",  name:"Carl Occeus",        team:"grimwolves",teamName:"Grim Wolves",    num:"4"  },
-  { id:"p60",  name:"Kailen Larkin",      team:"grimwolves",teamName:"Grim Wolves",    num:"29" },
-  { id:"p61",  name:"Kevin Wade",         team:"grimwolves",teamName:"Grim Wolves",    num:"—"  },
-  { id:"p62",  name:"Teddy Klein",        team:"grimwolves",teamName:"Grim Wolves",    num:"28" },
-  { id:"p63",  name:"Glizz Hardaway",     team:"grimwolves",teamName:"Grim Wolves",    num:"24" },
-  { id:"p64",  name:"Mike",               team:"grimwolves",teamName:"Grim Wolves",    num:"30" },
-  { id:"p65",  name:"Fill-In",            team:"grimwolves",teamName:"Grim Wolves",    num:"32",  fillIn:true },
-  { id:"p66",  name:"Fill-In",            team:"grimwolves",teamName:"Grim Wolves",    num:"8",   fillIn:true },
-];
-
 // Aggregates per-player stats from all GAME_STATS entries; called in DOMContentLoaded
 function buildPlayers() {
   const zero = () => ({ gp:0, pts:0, reb:0, ast:0, stl:0, blk:0, to:0, fgm:0, fga:0, tpm:0, tpa:0, ftm:0, fta:0 });
@@ -882,9 +789,9 @@ const GAME_STATS = {
     homePlayers:[
       {pid:"p31", name:"Ryan Hayes",   num:"77", pts:36, reb:6,  ast:1, stl:1, blk:0, to:0, fgm:15,fga:21,tpm:3,tpa:6, ftm:3,fta:3},
       {pid:"p34b",name:"Rashon",       num:"6",  pts:18, reb:5,  ast:2, stl:0, blk:1, to:1, fgm:7, fga:17,tpm:4,tpa:11,ftm:0,fta:0},
-      {pid:"p34c",name:"Nick",         num:"000",pts:17, reb:2,  ast:2, stl:0, blk:1, to:1, fgm:7, fga:15,tpm:3,tpa:10,ftm:0,fta:2},
-      {pid:"p34d",name:"Dj",           num:"33", pts:14, reb:9,  ast:2, stl:1, blk:0, to:1, fgm:6, fga:16,tpm:1,tpa:8, ftm:1,fta:1},
-      {pid:"p34e",name:"K.L",          num:"00", pts:11, reb:3,  ast:5, stl:1, blk:4, to:0, fgm:5, fga:12,tpm:1,tpa:7, ftm:0,fta:0},
+      {pid:"p30", name:"Nick Simpson", num:"000",pts:17, reb:2,  ast:2, stl:0, blk:1, to:1, fgm:7, fga:15,tpm:3,tpa:10,ftm:0,fta:2},
+      {pid:"p27", name:"DJ Beckford",  num:"33", pts:14, reb:9,  ast:2, stl:1, blk:0, to:1, fgm:6, fga:16,tpm:1,tpa:8, ftm:1,fta:1},
+      {pid:"p26", name:"Kevin Lambert",num:"00", pts:11, reb:3,  ast:5, stl:1, blk:4, to:0, fgm:5, fga:12,tpm:1,tpa:7, ftm:0,fta:0},
       {pid:"p34f",name:"Fill-In",      num:"00", pts:0,  reb:0,  ast:3, stl:0, blk:1, to:1, fgm:0, fga:1, tpm:0,tpa:1, ftm:0,fta:0},
     ],
     awayPlayers:[
@@ -956,14 +863,14 @@ const GAME_STATS = {
       {pid:"p44", name:"Andy Groh",    num:"33", pts:24, reb:7,  ast:4, stl:0, blk:2, to:2, fgm:9, fga:16,tpm:5,tpa:9, ftm:1,fta:1},
       {pid:"p45", name:"Charlie Large",num:"42", pts:23, reb:13, ast:0, stl:0, blk:1, to:1, fgm:10,fga:21,tpm:0,tpa:3, ftm:3,fta:4},
       {pid:"p49", name:"John Ward",    num:"00", pts:10, reb:1,  ast:0, stl:0, blk:0, to:0, fgm:3, fga:13,tpm:2,tpa:6, ftm:2,fta:2},
-      {pid:"p50b",name:"Jake Tulloch", num:"30", pts:0,  reb:1,  ast:4, stl:1, blk:0, to:3, fgm:0, fga:3, tpm:0,tpa:3, ftm:0,fta:0},
+      {pid:"p43", name:"Jake Tulloch", num:"30", pts:0,  reb:1,  ast:4, stl:1, blk:0, to:3, fgm:0, fga:3, tpm:0,tpa:3, ftm:0,fta:0},
       {pid:"p47", name:"Josh Santos",  num:"00", pts:0,  reb:0,  ast:1, stl:0, blk:0, to:2, fgm:0, fga:1, tpm:0,tpa:0, ftm:0,fta:0},
     ]
   },
   "W2-havoc-grimwolves": {
     week:2, date:"Sun, Oct 4, 2026",
-    home:"Havoc", homeId:"havoc", homeScore:77,
-    away:"Grim Wolves", awayId:"grimwolves", awayScore:72,
+    home:"Havoc", homeId:"havoc", homeScore:79,
+    away:"Grim Wolves", awayId:"grimwolves", awayScore:74,
     homePlayers:[
       {pid:"p35", name:"Allen Abunaw",   num:"37", pts:5,  reb:9,  ast:6, stl:1, blk:0, to:3, fgm:2,  fga:8,  tpm:0, tpa:3,  ftm:1, fta:2},
       {pid:"p37", name:"Bill Pierre",    num:"3",  pts:10, reb:6,  ast:1, stl:2, blk:0, to:0, fgm:5,  fga:13, tpm:0, tpa:5,  ftm:0, fta:0},
@@ -982,15 +889,14 @@ const GAME_STATS = {
   },
   "W2-sharks-oneforall": {
     week:2, date:"Sun, Oct 4, 2026",
-    home:"Sharks", homeId:"sharks", homeScore:60,
-    away:"One For All", awayId:"oneforall", awayScore:90,
+    home:"Sharks", homeId:"sharks", homeScore:62,
+    away:"One For All", awayId:"oneforall", awayScore:92,
     homePlayers:[
       {pid:"p31",  name:"Ryan Hayes",   num:"77",  pts:25, reb:2,  ast:1, stl:0, blk:1, to:0, fgm:10, fga:20, tpm:2, tpa:10, ftm:3, fta:5},
       {pid:"p34g", name:"Fill-In",      num:"00",  pts:15, reb:5,  ast:0, stl:2, blk:0, to:0, fgm:7,  fga:16, tpm:1, tpa:7,  ftm:0, fta:0, fillIn:true},
       {pid:"p27",  name:"DJ Beckford",  num:"33",  pts:13, reb:5,  ast:2, stl:0, blk:0, to:1, fgm:5,  fga:15, tpm:0, tpa:5,  ftm:3, fta:3},
       {pid:"p34h", name:"Wilson Monteiro",num:"7",   pts:4,  reb:2,  ast:1, stl:0, blk:0, to:0, fgm:1,  fga:9,  tpm:1, tpa:9,  ftm:1, fta:2},
-      {pid:"p26",  name:"Kevin Lambert",num:"00",  pts:3,  reb:3,  ast:5, stl:0, blk:0, to:1, fgm:1,  fga:11, tpm:1, tpa:11, ftm:0, fta:0},
-      {pid:"p34c", name:"Nick",         num:"000", pts:0,  reb:0,  ast:0, stl:0, blk:0, to:0, fgm:0,  fga:0,  tpm:0, tpa:0,  ftm:0, fta:0}
+      {pid:"p26",  name:"Kevin Lambert",num:"00",  pts:3,  reb:3,  ast:5, stl:0, blk:0, to:1, fgm:1,  fga:11, tpm:1, tpa:11, ftm:0, fta:0}
     ],
     awayPlayers:[
       {pid:"p46",  name:"Eddy Aldama",  num:"0",   pts:21, reb:5,  ast:7, stl:0, blk:0, to:1, fgm:9,  fga:14, tpm:3, tpa:7,  ftm:0, fta:0},
@@ -1005,7 +911,7 @@ const GAME_STATS = {
   },
   "W2-bruisers-flight": {
     week:2, date:"Sun, Oct 4, 2026",
-    home:"Bruisers", homeId:"bruisers", homeScore:56,
+    home:"Bruisers", homeId:"bruisers", homeScore:59,
     away:"Flight", awayId:"flight", awayScore:91,
     homePlayers:[
       {pid:"p51",  name:"Sean McCall",         num:"5",  pts:19, reb:4,  ast:0, stl:0, blk:0, to:0, fgm:8,  fga:12, tpm:2, tpa:5,  ftm:1, fta:3},
@@ -1021,14 +927,13 @@ const GAME_STATS = {
       {pid:"p1",   name:"Aaron Calixte",  num:"1",  pts:14, reb:8,  ast:3, stl:2, blk:0, to:2, fgm:6,  fga:10, tpm:2, tpa:6,  ftm:0, fta:0},
       {pid:"p6",   name:"Saleek Marshall",num:"29", pts:12, reb:6,  ast:2, stl:0, blk:0, to:0, fgm:4,  fga:13, tpm:3, tpa:8,  ftm:1, fta:1},
       {pid:"p2",   name:"Aly Tran",       num:"3",  pts:12, reb:1,  ast:5, stl:0, blk:0, to:1, fgm:5,  fga:12, tpm:0, tpa:4,  ftm:2, fta:2},
-      {pid:"p5",   name:"Kevin Bui",      num:"5",  pts:3,  reb:5,  ast:4, stl:2, blk:0, to:1, fgm:1,  fga:9,  tpm:1, tpa:9,  ftm:0, fta:0},
-      {pid:"p8",   name:"Tim Clifford",   num:"00", pts:0,  reb:0,  ast:0, stl:0, blk:0, to:0, fgm:0,  fga:0,  tpm:0, tpa:0,  ftm:0, fta:0}
+      {pid:"p5",   name:"Kevin Bui",      num:"5",  pts:3,  reb:5,  ast:4, stl:2, blk:0, to:1, fgm:1,  fga:9,  tpm:1, tpa:9,  ftm:0, fta:0}
     ]
   },
   "W2-renegades-exscape": {
     week:2, date:"Sun, Oct 4, 2026",
     home:"Renegades", homeId:"renegades", homeScore:82,
-    away:"Exscape Dribble", awayId:"exscape", awayScore:102,
+    away:"Exscape Dribble", awayId:"exscape", awayScore:104,
     homePlayers:[
       {pid:"p18", name:"Cam Moniz",      num:"24", pts:9,  reb:10, ast:3, stl:2, blk:0, to:2, fgm:3, fga:5,  tpm:3, tpa:5,  ftm:0, fta:0},
       {pid:"p20", name:"Wally Callam",   num:"2",  pts:22, reb:14, ast:4, stl:0, blk:1, to:3, fgm:10,fga:16, tpm:1, tpa:5,  ftm:1, fta:2},
