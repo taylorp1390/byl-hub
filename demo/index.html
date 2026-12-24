@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sample City League — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0B1628;
+  --navy2: #111E33;
+  --navy3: #182844;
+  --slate: #8A9BB0;
+  --slate2: #5C6E85;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.04);
+  --orange: #F05A1A;
+  --accent-rgb: 240,90,26;
+  --background-rgb: 11,22,40;
+  --court: #C8873A;
+  --white: #FFFFFF;
+  --off: #E8EDF4;
+  --green: #22C55E;
+  --red: #EF4444;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--navy);color:var(--white);font-family:'Inter',sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+
+.site-header{border-bottom:1px solid var(--border);padding:0 24px;background:rgba(var(--background-rgb),0.97);position:sticky;top:0;z-index:100;backdrop-filter:blur(8px);}
+.header-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:60px;gap:24px;}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.brand-logo{height:44px;width:auto;object-fit:contain;flex-shrink:0;}
+.brand-text{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:0.04em;line-height:1;}
+.brand-text b{font-weight:inherit;}
+.brand-text span{display:block;font-size:10px;font-weight:600;letter-spacing:0.16em;color:var(--slate);margin-top:2px;}
+.nav-tabs{display:flex;gap:2px;overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none;}
+.nav-tabs::-webkit-scrollbar{display:none;}
+.nav-tab{padding:6px 14px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--slate);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color 0.15s,border-color 0.15s;background:none;border-top:none;border-left:none;border-right:none;}
+.nav-tab:hover{color:var(--off);}
+.nav-tab.active{color:var(--white);border-bottom-color:var(--orange);}
+.season-badge{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11px;letter-spacing:0.14em;color:var(--orange);background:rgba(var(--accent-rgb),0.1);border:1px solid rgba(var(--accent-rgb),0.2);padding:4px 10px;white-space:nowrap;flex-shrink:0;}
+
+.page{display:none;}
+.page.active{display:block;}
+.container{max-width:1080px;margin:0 auto;padding:40px 24px 80px;}
+
+.performer-hero{background:var(--navy2);border-bottom:1px solid var(--border);padding:0 24px;}
+.performer-inner{max-width:1080px;margin:0 auto;padding:32px 0;display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;}
+.performer-label{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:0.12em;color:var(--court);margin-bottom:8px;text-transform:uppercase;}
+.performer-name{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:clamp(48px,8vw,88px);line-height:0.9;letter-spacing:-0.01em;color:var(--white);margin-bottom:16px;}
+.performer-statline{display:flex;gap:24px;flex-wrap:wrap;}
+.p-stat{display:flex;flex-direction:column;gap:2px;}
+.p-stat-val{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:28px;color:var(--orange);line-height:1;}
+.p-stat-lbl{font-size:10px;font-weight:600;color:var(--slate);letter-spacing:0.1em;text-transform:uppercase;}
+.performer-meta{font-size:13px;color:var(--slate2);margin-top:12px;}
+.performer-meta strong{color:var(--slate);font-weight:500;}
+.performer-week{text-align:right;}
+.week-num{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:96px;line-height:1;color:rgba(255,255,255,0.04);letter-spacing:-0.04em;}
+.no-performer{padding:32px 0;text-align:center;}
+.no-performer p{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;letter-spacing:0.06em;color:var(--slate);text-transform:uppercase;}
+.no-performer span{display:block;font-size:13px;font-weight:400;color:var(--slate2);margin-top:4px;letter-spacing:0;}
+
+.section-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.16em;color:var(--slate);text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:0;}
+
+.standings-table{width:100%;border-collapse:collapse;}
+.standings-table th{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--slate2);padding:10px 12px;text-align:center;border-bottom:1px solid var(--border);background:var(--navy2);}
+.standings-table th:first-child{text-align:left;padding-left:16px;}
+.standings-table td{padding:13px 12px;text-align:center;border-bottom:1px solid var(--border2);font-variant-numeric:tabular-nums;}
+.standings-table td:first-child{text-align:left;padding-left:16px;}
+.standings-table tbody tr:hover{background:rgba(255,255,255,0.02);}
+.team-cell{display:flex;align-items:center;gap:10px;}
+.team-rank{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;color:var(--slate2);width:18px;flex-shrink:0;text-align:center;}
+.team-rank.r1{color:#F59E0B;}.team-rank.r2{color:#94A3B8;}.team-rank.r3{color:#B45309;}
+.team-name-cell{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:0.02em;color:var(--white);}
+.team-captain{font-size:10px;color:var(--slate2);margin-left:4px;}
+.team-streak{font-size:10px;font-weight:500;color:var(--slate2);margin-left:6px;}
+.team-streak.w{color:var(--green);}.team-streak.l{color:var(--red);}
+.td-w{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;color:var(--white);}
+.td-l{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:18px;color:var(--slate);}
+.td-pct{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;color:var(--white);}
+.td-gb{font-size:13px;color:var(--slate2);font-variant-numeric:tabular-nums;}
+.td-diff{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;}
+.td-diff.pos{color:var(--green);}.td-diff.neg{color:var(--red);}.td-diff.zero{color:var(--slate2);}
+
+.week-block{margin-bottom:32px;}
+.week-label{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;color:var(--slate);padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:2px;}
+.game-row{display:grid;grid-template-columns:80px 1fr auto auto;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border2);transition:background 0.1s;}
+.game-row:hover{background:rgba(255,255,255,0.02);}
+.game-time{font-size:12px;font-weight:500;color:var(--slate2);}
+.game-matchup{display:flex;flex-direction:column;gap:2px;}
+.matchup-teams{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:0.02em;}
+.matchup-location{font-size:12px;color:var(--slate2);}
+.game-result{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;text-align:right;color:var(--white);white-space:nowrap;}
+.game-status{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;padding:4px 10px;min-width:64px;text-align:center;}
+.status-final{color:var(--slate2);border:1px solid var(--border);}
+.status-live{color:var(--green);border:1px solid rgba(34,197,94,0.3);background:rgba(34,197,94,0.06);}
+.status-upcoming{color:var(--slate2);}
+
+.leaders-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--border);}
+@media(max-width:900px){.leaders-grid{grid-template-columns:repeat(2,1fr);}}
+.leader-col{background:var(--navy2);}
+.leader-col-header{padding:14px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:8px;}
+.leader-cat-name{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:0.02em;color:var(--white);}
+.leader-cat-abbr{font-size:11px;font-weight:500;color:var(--slate2);letter-spacing:0.08em;text-transform:uppercase;}
+.leader-row{display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid var(--border2);transition:background 0.1s;}
+.leader-row:hover{background:rgba(255,255,255,0.02);}
+.leader-position{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;color:var(--slate2);width:16px;flex-shrink:0;text-align:center;}
+.leader-position.first{color:var(--court);}
+.leader-info{flex:1;min-width:0;}
+.leader-player-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.leader-team-name{font-size:11px;color:var(--slate2);}
+.leader-val{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:22px;color:var(--white);flex-shrink:0;}
+.leader-val.top{color:var(--orange);}
+.no-stats-msg{padding:40px 20px;text-align:center;color:var(--slate2);font-size:13px;letter-spacing:0.06em;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;font-weight:600;}
+
+.team-selector{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:24px;}
+.team-btn{padding:8px 16px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:0.06em;color:var(--slate);background:var(--navy2);border:1px solid var(--border);cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+.team-btn:hover{color:var(--white);border-color:var(--slate2);}
+.team-btn.active{color:var(--white);background:var(--navy3);border-color:var(--orange);}
+.roster-table{width:100%;border-collapse:collapse;}
+.roster-table th{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--slate2);padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);background:var(--navy2);}
+.roster-table th.center{text-align:center;}
+.roster-table td{padding:12px 12px;border-bottom:1px solid var(--border2);font-size:14px;}
+.roster-table td.center{text-align:center;}
+.roster-table tbody tr:hover{background:rgba(255,255,255,0.02);}
+.roster-num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;color:var(--slate2);text-align:center;}
+.roster-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:0.02em;}
+.roster-captain{display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.1em;color:var(--orange);border:1px solid rgba(var(--accent-rgb),0.4);padding:1px 5px;margin-left:6px;vertical-align:middle;}
+.roster-stat{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;text-align:center;}
+
+.grid-2col{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;}
+.section-block{margin-bottom:48px;}
+.section-block:last-child{margin-bottom:0;}
+
+.site-footer{border-top:1px solid var(--border);padding:24px;}
+.footer-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.footer-brand{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;color:var(--white);}
+.footer-brand span{color:var(--orange);}
+.footer-note{font-size:12px;color:var(--slate2);}
+
+@media(max-width:700px){
+  .performer-inner{grid-template-columns:1fr;}
+  .performer-week{display:none;}
+  .leaders-grid{grid-template-columns:1fr;}
+  .grid-2col{grid-template-columns:1fr;gap:24px;}
+  .game-row{grid-template-columns:1fr auto;}
+  .game-time{display:none;}
+  .header-inner{gap:12px;}
+  .season-badge{display:none;}
+}
+@media(max-width:480px){
+  .container{padding:24px 16px 60px;}
+  .performer-hero{padding:0 16px;}
+  .performer-name{font-size:48px;}
+}
+
+.team-logo-sm {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+.team-logo-lg {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  margin-right: 14px;
+  flex-shrink: 0;
+}
+.roster-header-team {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.roster-header-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--white);
+  text-transform: uppercase;
+}
+.roster-header-captain {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--slate2);
+  margin-top: 2px;
+}
+
+/* ── Clickable player/team names ─────────────────── */
+.clickable-name {
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.clickable-name:hover { color: var(--orange); }
+
+.standings-table tbody tr {
+  cursor: pointer;
+}
+.standings-table tbody tr:hover td { background: rgba(var(--accent-rgb),0.04); }
+
+/* ── Modal overlay ───────────────────────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(5,10,20,0.88);
+  z-index: 500;
+  overflow-y: auto;
+  padding: 40px 16px;
+}
+.modal-overlay.open { display: flex; align-items: flex-start; justify-content: center; }
+.modal-box {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 860px;
+  position: relative;
+  animation: modal-in 0.18s ease;
+}
+@keyframes modal-in {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.modal-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  line-height: 1.1;
+}
+.modal-subtitle {
+  font-size: 12px;
+  color: var(--slate2);
+  margin-top: 4px;
+}
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--slate2);
+  font-size: 22px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+.modal-close:hover { color: var(--white); }
+.modal-body { padding: 24px; }
+
+/* ── Box score ──────────────────────────────────── */
+.bs-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+@media(max-width:600px) { .bs-teams { grid-template-columns: 1fr; } }
+.bs-team-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.bs-team-logo { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
+.bs-team-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: var(--white);
+}
+.bs-score {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 32px;
+  color: var(--orange);
+  line-height: 1;
+}
+.bs-score.loser { color: var(--slate); }
+.bs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.bs-table th {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--slate2);
+  padding: 7px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--navy3);
+}
+.bs-table th.left { text-align: left; padding-left: 10px; }
+.bs-table td {
+  padding: 9px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border2);
+  font-variant-numeric: tabular-nums;
+  color: var(--off);
+}
+.bs-table td.left { text-align: left; padding-left: 10px; }
+.bs-table .bs-player-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.bs-table .bs-player-name:hover { color: var(--orange); }
+.bs-num { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 14px; color: var(--slate2); }
+.bs-pts { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 16px; color: var(--white); }
+.bs-total-row td {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  color: var(--slate);
+}
+.bs-score-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.bs-divider {
+  grid-column: 1 / -1;
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0 0 20px;
+}
+
+/* ── Player profile ──────────────────────────────── */
+.profile-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.profile-info { flex: 1; min-width: 200px; }
+.profile-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 72px;
+  color: rgba(255,255,255,0.06);
+  line-height: 1;
+  float: right;
+  margin-left: 16px;
+}
+.profile-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 36px;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  line-height: 1.05;
+}
+.profile-team {
+  font-size: 13px;
+  color: var(--slate2);
+  margin-top: 4px;
+}
+.profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 16px;
+}
+.profile-stat-item { display: flex; flex-direction: column; gap: 2px; }
+.profile-stat-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  color: var(--orange);
+  line-height: 1;
+}
+.profile-stat-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--slate2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gamelog-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--slate);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.gamelog-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.gamelog-table th {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--slate2);
+  padding: 7px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--navy3);
+}
+.gamelog-table th.left { text-align: left; }
+.gamelog-table td {
+  padding: 10px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--border2);
+  font-variant-numeric: tabular-nums;
+  color: var(--off);
+}
+.gamelog-table td.left { text-align: left; font-size: 12px; color: var(--slate2); }
+.gl-pts { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 16px; color: var(--white); }
+.no-gamelog { padding: 32px; text-align: center; color: var(--slate2); font-size: 13px; font-family: 'Barlow Condensed',sans-serif; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* ── Clickable game rows ─────────────────────────── */
+.game-row.clickable { cursor: pointer; }
+.game-row.clickable:hover { background: rgba(var(--accent-rgb),0.04); }
+.bs-btn {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--orange);
+  border: 1px solid rgba(var(--accent-rgb),0.35);
+  padding: 3px 9px;
+  background: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.bs-btn:hover { background: rgba(var(--accent-rgb),0.08); }
+
+/* ── Phone layout ────────────────────────────────── */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.bs-teams > *, .grid-2col > * { min-width: 0; }  /* lets a wide table scroll instead of widening the page */
+.bs-player-col { min-width: 120px; }
+.swipe-hint { display: none; font-size: 11px; color: var(--slate); text-align: right; margin-bottom: 6px; }
+@media(max-width:700px) {
+  .header-inner { flex-wrap: wrap; height: auto; gap: 0; padding-top: 8px; }
+  .nav-tabs { width: 100%; justify-content: space-between; margin-top: 4px; }
+  .nav-tab { padding: 10px 4px; flex: 1 0 auto; }
+  /* The player's name stays in view while the stats scroll. */
+  .bs-table .bs-player-col, #full-stat-table th:first-child, #full-stat-table td:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--navy2);
+  }
+  .bs-table th.bs-player-col { background: var(--navy3); }
+}
+@media(max-width:560px) { .swipe-hint { display: block; } }
+@media(min-width:561px) and (max-width:900px) { .bs-teams, .grid-2col { grid-template-columns: 1fr; } }
+@media(max-width:480px) {
+  .performer-statline { gap: 14px; }
+  .p-stat-lbl { letter-spacing: 0.02em; }
+  .standings-table:not(#full-stat-table) th, .standings-table:not(#full-stat-table) td { padding-left: 6px; padding-right: 6px; }
+  .standings-table .team-cell { gap: 4px; }
+  .modal-overlay { padding: 12px 8px; }
+  .modal-header { padding: 16px 14px 12px; }
+  .modal-body { padding: 16px 14px; }
+}
+
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <img id="brand-logo" class="brand-logo" alt="">
+      <div class="brand-text"><b id="brand-name"></b><span id="brand-sub"></span></div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('home',this)">Home</button>
+      <button class="nav-tab" onclick="showPage('schedule',this)">Schedule</button>
+      <button class="nav-tab" onclick="showPage('stats',this)">Stats &amp; Leaders</button>
+      <button class="nav-tab" onclick="showPage('rosters',this)">Rosters</button>
+    </nav>
+    <div class="season-badge" id="season-badge"></div>
+  </div>
+</header>
+
+<div class="performer-hero" id="performer-hero">
+  <div id="performer-wrap"></div>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="container">
+    <div class="grid-2col">
+      <div class="section-block">
+        <div class="section-title">Standings</div>
+        <div class="table-scroll">
+        <table class="standings-table">
+          <thead><tr>
+            <th style="width:100%">Team</th>
+            <th>W</th><th>L</th><th>PCT</th><th>GB</th><th>Diff</th>
+          </tr></thead>
+          <tbody id="standings-body"></tbody>
+        </table>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="section-title">Recent Results</div>
+        <div id="recent-results"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="page" id="page-schedule">
+  <div class="container">
+    <div class="section-block">
+      <div class="section-title" style="margin-bottom:24px">Full Schedule — <span id="schedule-season"></span></div>
+      <div id="full-schedule"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="page" id="page-stats">
+  <div class="container">
+    <div class="section-block">
+      <div class="section-title" style="margin-bottom:24px">Season Leaders</div>
+      <div class="leaders-grid" id="leaders-grid"></div>
+    </div>
+    <div class="section-block">
+      <div class="section-title" style="margin-bottom:24px">Full Stat Table</div>
+      <div class="swipe-hint">Swipe the table for more stats →</div>
+      <div class="table-scroll">
+        <table class="standings-table" id="full-stat-table">
+          <thead><tr>
+            <th style="text-align:left;padding-left:16px">Player</th>
+            <th>Team</th><th>GP</th><th>PPG</th><th>RPG</th><th>APG</th>
+            <th>SPG</th><th>BPG</th><th>FG%</th><th>3P%</th><th>TO</th>
+            <th style="color:var(--court)">EFF</th>
+          </tr></thead>
+          <tbody id="full-stat-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ROSTERS -->
+<div class="page" id="page-rosters">
+  <div class="container">
+    <div class="section-block">
+      <div class="section-title" style="margin-bottom:20px">Team Rosters</div>
+      <div class="team-selector" id="team-selector"></div>
+      <div id="roster-team-header"></div>
+      <table class="roster-table" id="roster-table">
+        <thead><tr>
+          <th class="center" style="width:48px">#</th>
+          <th>Player</th>
+          <th class="center">PPG</th><th class="center">RPG</th><th class="center">APG</th>
+        </tr></thead>
+        <tbody id="roster-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand" id="footer-brand"></div>
+    <div class="footer-note" id="footer-note"></div>
+  </div>
+</footer>
+
+<script src="league.js"></script>
+<script src="roster.js"></script>
+<script src="logos.js"></script>
+<script src="stats.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// LEAGUE BRANDING: names and colors come from league.js
+// ═══════════════════════════════════════════════════
+function hexToRgb(hex) {
+  return [1,3,5].map(i => parseInt(hex.substr(i,2),16)).join(',');
+}
+function applyBranding() {
+  const c = LEAGUE.colors, css = document.documentElement.style;
+  css.setProperty('--navy', c.background);
+  css.setProperty('--navy2', c.panel);
+  css.setProperty('--navy3', c.panelLight);
+  css.setProperty('--orange', c.accent);
+  css.setProperty('--court', c.highlight);
+  css.setProperty('--accent-rgb', hexToRgb(c.accent));
+  css.setProperty('--background-rgb', hexToRgb(c.background));
+  const text = (id, v) => { document.getElementById(id).textContent = v; };
+  const logo = document.getElementById('brand-logo');
+  if (LEAGUE_LOGO) logo.src = LEAGUE_LOGO; else logo.style.display = 'none';
+  text('brand-name', LEAGUE.name);
+  text('brand-sub', LEAGUE.tagline + ' — ' + LEAGUE.season);
+  text('season-badge', LEAGUE.season);
+  text('schedule-season', LEAGUE.season);
+  text('footer-brand', LEAGUE.name);
+  text('footer-note', [LEAGUE.season, LEAGUE.location, LEAGUE.notice].filter(Boolean).join(' · '));
+}
+
+// Playoff rounds have text ids such as "QF". Regular season weeks are numbers.
+function isPlayoffWeek(w) { return typeof w !== 'number'; }
+function weekName(w) {
+  if (!isPlayoffWeek(w)) return 'Week ' + w;
+  const round = SCHEDULE.find(x => x.week === w);
+  return round ? round.label.replace(/^[^A-Za-z0-9]+/, '') : w;
+}
+
+// Build TEAMS dynamically from SCHEDULE results
+function buildTeams() {
+  const map = {};
+  TEAMS_BASE.forEach(t => { map[t.id] = Object.assign({w:0,l:0,pf:0,pa:0}, t); });
+  SCHEDULE.filter(week => !isPlayoffWeek(week.week)).forEach(week => {
+    week.games.forEach(g => {
+      if (g.status !== 'final' || g.homeScore === null) return;
+      const hid = TEAMS_BASE.find(t => t.name === g.home);
+      const aid = TEAMS_BASE.find(t => t.name === g.away);
+      if (!hid || !aid) return;
+      const h = map[hid.id], a = map[aid.id];
+      h.pf += g.homeScore; h.pa += g.awayScore;
+      a.pf += g.awayScore; a.pa += g.homeScore;
+      if (g.homeScore > g.awayScore) { h.w++; a.l++; }
+      else { a.w++; h.l++; }
+    });
+  });
+  return Object.values(map);
+}
+
+// Build TEAM_STREAKS dynamically from SCHEDULE
+function buildStreaks() {
+  const streaks = {};
+  TEAMS_BASE.forEach(t => { streaks[t.id] = ''; });
+  // Process regular season games chronologically per team
+  const teamGames = {};
+  TEAMS_BASE.forEach(t => { teamGames[t.id] = []; });
+  SCHEDULE.filter(week => !isPlayoffWeek(week.week)).forEach(week => {
+    week.games.forEach(g => {
+      if (g.status !== 'final' || g.homeScore === null) return;
+      const hid = TEAMS_BASE.find(t => t.name === g.home);
+      const aid = TEAMS_BASE.find(t => t.name === g.away);
+      if (!hid || !aid) return;
+      const hw = g.homeScore > g.awayScore;
+      teamGames[hid.id].push(hw ? 'W' : 'L');
+      teamGames[aid.id].push(hw ? 'L' : 'W');
+    });
+  });
+  Object.keys(teamGames).forEach(id => {
+    const games = teamGames[id];
+    if (!games.length) { streaks[id] = ''; return; }
+    const last = games[games.length - 1];
+    let count = 0;
+    for (let i = games.length - 1; i >= 0; i--) {
+      if (games[i] === last) count++; else break;
+    }
+    streaks[id] = last + count;
+  });
+  return streaks;
+}
+
+// Build topPerformer dynamically from GAME_STATS (best single game, by the
+// league's topPerformer rule)
+function buildTopPerformer() {
+  var best = null;
+  var score = function(p) {
+    return LEAGUE.rules.topPerformer === 'efficiency' ? effScore(Object.assign({}, p, {gp:1})) : p.pts;
+  };
+  Object.values(GAME_STATS).forEach(function(gs) {
+    [{arr: gs.homePlayers, team: gs.home}, {arr: gs.awayPlayers, team: gs.away}].forEach(function(side) {
+      if (!side.arr) return;
+      side.arr.forEach(function(p) {
+        if (!best || score(p) > score(best)) {
+          var fgPct = p.fga > 0 ? Math.round(p.fgm/p.fga*100) : 0;
+          best = Object.assign({}, p, {
+            week: gs.week,
+            team: side.team,
+            note: p.pts + ' pts · ' + p.fgm + '/' + p.fga + ' FG (' + fgPct + '%) · ' + p.reb + ' reb · ' + p.ast + ' ast'
+          });
+        }
+      });
+    });
+  });
+  return best;
+}
+
+// Lazy-computed — rebuilt on each page render
+function getTeams() { return buildTeams(); }
+function getStreaks() { return buildStreaks(); }
+// Alias so existing code using TEAMS still works
+var TEAMS = null; // populated in DOMContentLoaded
+var TEAM_STREAKS = {}; // populated in DOMContentLoaded
+
+// Aggregates per-player stats from all GAME_STATS entries; called in DOMContentLoaded
+function buildPlayers() {
+  const zero = () => ({ gp:0, pts:0, reb:0, ast:0, stl:0, blk:0, to:0, fgm:0, fga:0, tpm:0, tpa:0, ftm:0, fta:0 });
+  // Build a map from pid -> accumulated stats
+  const acc = {};
+  Object.values(GAME_STATS).forEach(function(gs) {
+    [{arr: gs.homePlayers}, {arr: gs.awayPlayers}].forEach(function(side) {
+      if (!side.arr) return;
+      side.arr.forEach(function(p) {
+        if (!acc[p.pid]) acc[p.pid] = zero();
+        var s = acc[p.pid];
+        s.gp++;
+        s.pts += p.pts||0; s.reb += p.reb||0; s.ast += p.ast||0;
+        s.stl += p.stl||0; s.blk += p.blk||0; s.to  += p.to ||0;
+        s.fgm += p.fgm||0; s.fga += p.fga||0;
+        s.tpm += p.tpm||0; s.tpa += p.tpa||0;
+        s.ftm += p.ftm||0; s.fta += p.fta||0;
+      });
+    });
+  });
+  // Merge roster identity with accumulated stats
+  return PLAYERS_BASE.map(function(base) {
+    return Object.assign({}, base, acc[base.id] || zero());
+  });
+}
+
+var PLAYERS = [];
+
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+const avg = (v,g) => g>0 ? (v/g).toFixed(1) : '0.0';
+const pct = (m,a) => a>0 ? ((m/a)*100).toFixed(1)+'%' : '—';
+
+function effScore(p) {
+  if (p.gp===0) return 0;
+  const fgp = p.fga>0 ? p.fgm/p.fga : 0;
+  return (p.pts/p.gp*fgp) + p.reb/p.gp + p.ast/p.gp + p.stl/p.gp + p.blk/p.gp - (p.to||0)/p.gp;
+}
+
+function sortedStandings() {
+  return [...TEAMS].sort((a,b) => {
+    if (b.w!==a.w) return b.w-a.w;
+    return (b.pf-b.pa)-(a.pf-a.pa);
+  });
+}
+
+// Build game key from schedule game object
+var _nameToId = null;
+function getNameToId() {
+  if (!_nameToId) {
+    _nameToId = {};
+    for (var i=0;i<TEAMS.length;i++) { _nameToId[TEAMS[i].name] = TEAMS[i].id; }
+  }
+  return _nameToId;
+}
+function gameKey(week, g) {
+  var map = getNameToId();
+  var hid = map[g.home] || g.home.toLowerCase().replace(/\s+/g,'');
+  var aid = map[g.away] || g.away.toLowerCase().replace(/\s+/g,'');
+  return 'W'+week+'-'+hid+'-'+aid;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: TOP PERFORMER
+// ═══════════════════════════════════════════════════
+function renderPerformer() {
+  const wrap = document.getElementById('performer-wrap');
+  if (!LEAGUE.topPerformer) {
+    wrap.innerHTML = `<div class="no-performer"><p>Top Performer</p><span>Updated after Week 1 stats are processed</span></div>`;
+    return;
+  }
+  const p = LEAGUE.topPerformer;
+  const fgPct = p.fga>0 ? Math.round((p.fgm/p.fga)*100) : 0;
+  wrap.innerHTML = `<div class="performer-inner">
+    <div>
+      <div class="performer-label">Top Performer — ${weekName(p.week)}</div>
+      <div class="performer-name">${p.name}</div>
+      <div class="performer-statline">
+        <div class="p-stat"><div class="p-stat-val">${p.pts}</div><div class="p-stat-lbl">Points</div></div>
+        <div class="p-stat"><div class="p-stat-val">${p.reb}</div><div class="p-stat-lbl">Rebounds</div></div>
+        <div class="p-stat"><div class="p-stat-val">${p.ast}</div><div class="p-stat-lbl">Assists</div></div>
+        <div class="p-stat"><div class="p-stat-val">${p.stl}</div><div class="p-stat-lbl">Steals</div></div>
+        <div class="p-stat"><div class="p-stat-val">${fgPct}%</div><div class="p-stat-lbl">FG%</div></div>
+        <div class="p-stat"><div class="p-stat-val">${p.tpm}</div><div class="p-stat-lbl">3PM</div></div>
+      </div>
+      <div class="performer-meta"><strong>${p.team}</strong> &nbsp;·&nbsp; ${p.note}</div>
+    </div>
+    <div class="performer-week">
+      <div class="week-num">${p.week}</div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: STANDINGS (clickable → roster)
+// ═══════════════════════════════════════════════════
+function renderStandings() {
+  const sorted = sortedStandings();
+  const top = sorted[0];
+  document.getElementById('standings-body').innerHTML = sorted.map((t,i) => {
+    const gp=t.w+t.l;
+    const p=gp>0?(t.w/gp).toFixed(3).replace('0.','.'):'.000';
+    const gb=i===0?'—':(((top.w-t.w)+(t.l-top.l))/2).toFixed(1);
+    const diff=t.pf-t.pa;
+    const dc=diff>0?'pos':diff<0?'neg':'zero';
+    const ds=diff>0?`+${diff}`:`${diff}`;
+    const rc=i===0?'r1':i===1?'r2':i===2?'r3':'';
+    const streak=TEAM_STREAKS[t.id]||'';
+    const sc=streak.startsWith('W')?'w':streak.startsWith('L')?'l':'';
+    return `<tr onclick="goToRoster('${t.id}')" title="View ${t.name} roster">
+      <td><div class="team-cell">
+        <div class="team-rank ${rc}">${i+1}</div>
+        ${TEAM_LOGOS[t.id]?`<img class="team-logo-sm" src="${TEAM_LOGOS[t.id]}" alt="${t.name} logo">`:''}
+        <div class="team-name-cell">${t.name}${streak&&streak!=='—'?`<span class="team-streak ${sc}">${streak}</span>`:''}</div>
+      </div></td>
+      <td class="td-w">${t.w}</td>
+      <td class="td-l">${t.l}</td>
+      <td class="td-pct">${p}</td>
+      <td class="td-gb">${gb}</td>
+      <td class="td-diff ${dc}">${ds}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: RECENT RESULTS (clickable → box score)
+// ═══════════════════════════════════════════════════
+function renderRecentResults() {
+  const el=document.getElementById('recent-results');
+  const played=SCHEDULE.filter(w=>w.games.some(g=>g.status==='final'&&g.homeScore!==null));
+  if (!played.length) {
+    el.innerHTML=`<div style="padding:32px 0;text-align:center;color:var(--slate2);font-size:13px;letter-spacing:0.06em;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;font-weight:600;">Season starts ${SCHEDULE.length?SCHEDULE[0].date:"soon"}</div>`;
+    return;
+  }
+  const last=played[played.length-1];
+  el.innerHTML=`<div class="week-label">${last.label} — ${last.date}</div>`+
+    last.games.filter(g=>g.status==='final'&&g.homeScore!==null).map(g=>{
+      const key=gameKey(last.week,g);
+      const hasBox=!!GAME_STATS[key];
+      var rowClass = hasBox ? ' clickable' : '';
+      var rowClick = hasBox ? ' onclick="openBoxScore(\'' + key + '\')"' : '';
+      var actionCell = hasBox
+        ? '<button class="bs-btn" onclick="event.stopPropagation();openBoxScore(\'' + key + '\')">Box Score</button>'
+        : '<div class="game-status status-final">Final</div>';
+      return '<div class="game-row' + rowClass + '"' + rowClick + '>'
+        + '<div class="game-time">' + g.time + '</div>'
+        + '<div class="game-matchup"><div class="matchup-teams">' + g.home + ' vs ' + g.away + '</div></div>'
+        + '<div class="game-result">' + g.homeScore + '\u2013' + g.awayScore + '</div>'
+        + '<div>' + actionCell + '</div>'
+        + '</div>';
+    }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: FULL SCHEDULE (clickable → box score, no scorekeeper)
+// ═══════════════════════════════════════════════════
+function renderSchedule() {
+  const el=document.getElementById('full-schedule');
+  el.innerHTML=SCHEDULE.map(week=>{
+    const isPlayoff=isPlayoffWeek(week.week);
+    const ls=isPlayoff?'style="color:var(--court);border-bottom-color:var(--court)"':'';
+    const games=week.games.map(g=>{
+      const hasScore=g.homeScore!==null;
+      const key=gameKey(week.week,g);
+      const hasBox=hasScore&&!!GAME_STATS[key];
+      var rowClass2 = hasBox ? ' clickable' : '';
+      var rowClick2 = hasBox ? ' onclick="openBoxScore(\'' + key + '\')"' : '';
+      var scoreCell = hasScore ? '<div class="game-result">' + g.homeScore + '\u2013' + g.awayScore + '</div>' : '';
+      var statusLabel = g.status==='final' ? 'Final' : g.status==='live' ? '&#9679; Live' : '';
+      var actionCell2 = hasBox
+        ? '<button class="bs-btn" onclick="event.stopPropagation();openBoxScore(\'' + key + '\')">Box Score</button>'
+        : '<div class="game-status status-' + g.status + '">' + statusLabel + '</div>';
+      return '<div class="game-row' + rowClass2 + '"' + rowClick2 + '>'
+        + '<div class="game-time">' + g.time + '</div>'
+        + '<div class="game-matchup">'
+        + '<div class="matchup-teams">' + g.home + ' vs ' + g.away + '</div>'
+        + '<div class="matchup-location">\uD83D\uDCCD ' + (g.court||'TBD') + '</div>'
+        + '</div>'
+        + scoreCell
+        + '<div>' + actionCell2 + '</div>'
+        + '</div>';
+    }).join('');
+    return `<div class="week-block"><div class="week-label" ${ls}>${week.label} — ${week.date}</div>${games}</div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: STAT LEADERS (clickable player names)
+// ═══════════════════════════════════════════════════
+function renderLeaders() {
+  const hasStats=PLAYERS.some(p=>p.gp>0);
+  const grid=document.getElementById('leaders-grid');
+  if (!hasStats) {
+    grid.innerHTML=`<div class="no-stats-msg" style="grid-column:1/-1;padding:48px 20px;">Stats will appear after Week 1 is processed</div>`;
+    return;
+  }
+  function effFmt(p){return effScore(p).toFixed(1);}
+  const cats=[
+    {label:'Scoring',  abbr:'PPG', fn:p=>p.gp>0?p.pts/p.gp:0,      fmt:p=>avg(p.pts,p.gp)},
+    {label:'Rebounds', abbr:'RPG', fn:p=>p.gp>0?p.reb/p.gp:0,      fmt:p=>avg(p.reb,p.gp)},
+    {label:'Assists',  abbr:'APG', fn:p=>p.gp>0?p.ast/p.gp:0,      fmt:p=>avg(p.ast,p.gp)},
+    {label:'Steals',   abbr:'SPG', fn:p=>p.gp>0?p.stl/p.gp:0,      fmt:p=>avg(p.stl,p.gp)},
+    {label:'Blocks',   abbr:'BPG', fn:p=>p.gp>0?p.blk/p.gp:0,      fmt:p=>avg(p.blk,p.gp)},
+    {label:'Field Goal %',abbr:'FG%',fn:p=>p.fga>0?p.fgm/p.fga:0,  fmt:p=>pct(p.fgm,p.fga)},
+    {label:'3-Point %',abbr:'3P%', fn:p=>p.tpa>0?p.tpm/p.tpa:0,    fmt:p=>pct(p.tpm,p.tpa)},
+    {label:'Efficiency',abbr:'EFF',fn:p=>effScore(p),               fmt:p=>effFmt(p)},
+  ];
+  grid.innerHTML=cats.map(cat=>{
+    const sorted=[...PLAYERS].filter(p=>p.gp>0&&!p.fillIn).sort((a,b)=>cat.fn(b)-cat.fn(a)).slice(0,6);
+    const rows=sorted.map((p,i)=>`
+      <div class="leader-row">
+        <div class="leader-position ${i===0?'first':''}">${i+1}</div>
+        <div class="leader-info">
+          <div class="leader-player-name clickable-name" onclick="openPlayer('${p.id}')">${p.name}</div>
+          <div class="leader-team-name">${p.teamName}</div>
+        </div>
+        <div class="leader-val ${i===0?'top':''}">${cat.fmt(p)}</div>
+      </div>`).join('');
+    return `<div class="leader-col">
+      <div class="leader-col-header">
+        <div class="leader-cat-name">${cat.label}</div>
+        <div class="leader-cat-abbr">${cat.abbr}</div>
+      </div>${rows}</div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: FULL STAT TABLE (clickable player names)
+// ═══════════════════════════════════════════════════
+function renderFullStats() {
+  const hasStats=PLAYERS.some(p=>p.gp>0);
+  const body=document.getElementById('full-stat-body');
+  if (!hasStats) {
+    body.innerHTML=`<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--slate2);font-size:13px;letter-spacing:0.06em;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;">Stats available after Week 1</td></tr>`;
+    return;
+  }
+  const sorted=[...PLAYERS].filter(p=>p.gp>0&&!p.fillIn).sort((a,b)=>effScore(b)-effScore(a));
+  body.innerHTML=sorted.map(p=>`
+    <tr>
+      <td style="text-align:left;padding-left:16px">
+        <div class="clickable-name" style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px" onclick="openPlayer('${p.id}')">${p.name}</div>
+      </td>
+      <td style="font-size:12px;color:var(--slate2);text-align:center">${p.teamName}</td>
+      <td class="td-pct">${p.gp}</td>
+      <td class="td-w">${avg(p.pts,p.gp)}</td>
+      <td class="td-l">${avg(p.reb,p.gp)}</td>
+      <td class="td-l">${avg(p.ast,p.gp)}</td>
+      <td class="td-l">${avg(p.stl,p.gp)}</td>
+      <td class="td-l">${avg(p.blk,p.gp)}</td>
+      <td class="td-pct">${pct(p.fgm,p.fga)}</td>
+      <td class="td-pct">${pct(p.tpm,p.tpa)}</td>
+      <td class="td-l">${avg(p.to||0,p.gp)}</td>
+      <td style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;text-align:center;color:var(--court)">${effScore(p).toFixed(1)}</td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER: ROSTERS (clickable player names)
+// ═══════════════════════════════════════════════════
+let activeTeam=TEAMS_BASE[0].id;
+
+function renderTeamSelector() {
+  document.getElementById('team-selector').innerHTML=TEAMS.map(t=>
+    `<button class="team-btn ${t.id===activeTeam?'active':''}" onclick="selectTeam('${t.id}',this)">${t.name}</button>`
+  ).join('');
+}
+
+function selectTeam(id,btn) {
+  activeTeam=id;
+  document.querySelectorAll('.team-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRosterBody();
+}
+
+function renderRosterBody() {
+  const players=PLAYERS.filter(p=>p.team===activeTeam&&!p.fillIn);
+  const teamData=TEAMS.find(t=>t.id===activeTeam)||{};
+  const logoSrc=TEAM_LOGOS[activeTeam]||'';
+  const headerEl=document.getElementById('roster-team-header');
+  if(headerEl){
+    headerEl.innerHTML=`<div class="roster-header-team">
+      ${logoSrc?`<img class="team-logo-lg" src="${logoSrc}" alt="${teamData.name} logo">`:''}
+      <div>
+        <div class="roster-header-name">${teamData.name||''}</div>
+        <div class="roster-header-captain">Captain: ${teamData.captain||''}</div>
+      </div>
+    </div>`;
+  }
+  document.getElementById('roster-body').innerHTML=players.map(p=>`
+    <tr>
+      <td class="roster-num">${p.num}</td>
+      <td class="roster-name">
+        <span class="clickable-name" onclick="openPlayer('${p.id}')">${p.name}</span>${p.captain?'<span class="roster-captain">C</span>':''}
+      </td>
+      <td class="roster-stat">${avg(p.pts,p.gp)}</td>
+      <td class="roster-stat">${avg(p.reb,p.gp)}</td>
+      <td class="roster-stat">${avg(p.ast,p.gp)}</td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════
+function showPage(id,btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  const hero=document.getElementById('performer-hero');
+  hero.style.display=(id==='home'||id==='stats')?'block':'none';
+}
+
+function goToRoster(teamId) {
+  activeTeam = teamId;
+  const btn = document.querySelector(`.nav-tab[onclick*="rosters"]`);
+  showPage('rosters', btn);
+  renderTeamSelector();
+  renderRosterBody();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════
+// BOX SCORE MODAL
+// ═══════════════════════════════════════════════════
+function openBoxScore(key) {
+  const gs = GAME_STATS[key];
+  if (!gs) return;
+  const modal = document.getElementById('modal-boxscore');
+  const homeWin = gs.homeScore > gs.awayScore;
+  const homeLogo = TEAM_LOGOS[gs.homeId] || '';
+  const awayLogo = TEAM_LOGOS[gs.awayId] || '';
+
+  function bsTable(players) {
+    const rows = players.map(r => {
+      const fgStr = `${r.fgm}/${r.fga}`;
+      const tpStr = `${r.tpm}/${r.tpa}`;
+      const ftStr = `${r.ftm}/${r.fta}`;
+      const fgp = r.fga>0 ? ((r.fgm/r.fga)*100).toFixed(0)+'%' : '—';
+      return `<tr>
+        <td class="left"><span class="bs-num">${r.num}</span></td>
+        <td class="left bs-player-col"><span class="bs-player-name" onclick="closeBoxScore();openPlayer('${r.pid}')">${r.name}</span></td>
+        <td class="bs-pts">${r.pts}</td>
+        <td>${r.reb}</td>
+        <td>${r.ast}</td>
+        <td>${r.stl}</td>
+        <td>${r.blk}</td>
+        <td>${r.to}</td>
+        <td style="font-size:12px">${fgStr}</td>
+        <td style="font-size:12px">${tpStr}</td>
+        <td style="font-size:12px">${ftStr}</td>
+        <td style="font-size:11px;color:var(--slate2)">${fgp}</td>
+      </tr>`;
+    }).join('');
+    const tots = players.reduce((a,r)=>({
+      pts:a.pts+r.pts, reb:a.reb+r.reb, ast:a.ast+r.ast, stl:a.stl+r.stl, blk:a.blk+r.blk, to:a.to+r.to,
+      fgm:a.fgm+r.fgm, fga:a.fga+r.fga, tpm:a.tpm+r.tpm, tpa:a.tpa+r.tpa, ftm:a.ftm+r.ftm, fta:a.fta+r.fta
+    }), {pts:0,reb:0,ast:0,stl:0,blk:0,to:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});
+    const tfgp = tots.fga>0 ? ((tots.fgm/tots.fga)*100).toFixed(0)+'%' : '—';
+    return `<div class="swipe-hint">Swipe for shooting stats →</div><div class="table-scroll"><table class="bs-table">
+      <thead><tr>
+        <th class="left">#</th>
+        <th class="left bs-player-col">Player</th>
+        <th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th>
+        <th>FG</th><th>3P</th><th>FT</th><th>FG%</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr class="bs-total-row">
+        <td></td><td class="left bs-player-col" style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;">TOTALS</td>
+        <td>${tots.pts}</td><td>${tots.reb}</td><td>${tots.ast}</td><td>${tots.stl}</td><td>${tots.blk}</td><td>${tots.to}</td>
+        <td style="font-size:12px">${tots.fgm}/${tots.fga}</td>
+        <td style="font-size:12px">${tots.tpm}/${tots.tpa}</td>
+        <td style="font-size:12px">${tots.ftm}/${tots.fta}</td>
+        <td style="font-size:11px;color:var(--slate2)">${tfgp}</td>
+      </tr></tfoot>
+    </table></div>`;
+  }
+
+  modal.querySelector('.modal-title').textContent = `${gs.home} vs ${gs.away}`;
+  modal.querySelector('.modal-subtitle').textContent = `${weekName(gs.week)} · ${gs.date}`;
+  modal.querySelector('.modal-body').innerHTML = `
+    <div class="bs-teams">
+      <div>
+        <div class="bs-team-header">
+          ${homeLogo?`<img class="bs-team-logo" src="${homeLogo}" alt="">`:''}
+          <div>
+            <div class="bs-team-name">${gs.home}</div>
+            <div class="bs-score ${homeWin?'':'loser'}">${gs.homeScore}</div>
+          </div>
+        </div>
+        ${bsTable(gs.homePlayers)}
+      </div>
+      <div>
+        <div class="bs-team-header">
+          ${awayLogo?`<img class="bs-team-logo" src="${awayLogo}" alt="">`:''}
+          <div>
+            <div class="bs-team-name">${gs.away}</div>
+            <div class="bs-score ${homeWin?'loser':''}">${gs.awayScore}</div>
+          </div>
+        </div>
+        ${bsTable(gs.awayPlayers)}
+      </div>
+    </div>`;
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeBoxScore() {
+  document.getElementById('modal-boxscore').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ═══════════════════════════════════════════════════
+// PLAYER PROFILE MODAL
+// ═══════════════════════════════════════════════════
+function openPlayer(pid) {
+  const p = PLAYERS.find(x=>x.id===pid);
+  if (!p) return;
+  const modal = document.getElementById('modal-player');
+
+  // Season averages section
+  const fgpct = p.fga>0 ? ((p.fgm/p.fga)*100).toFixed(1)+'%' : '—';
+  const tppct = p.tpa>0 ? ((p.tpm/p.tpa)*100).toFixed(1)+'%' : '—';
+  const ftpct = p.fta>0 ? ((p.ftm/p.fta)*100).toFixed(1)+'%' : '—';
+  const eff = effScore(p).toFixed(1);
+  const hasStats = p.gp > 0;
+
+  // Game log — scan all GAME_STATS for this pid
+  const gamelog = [];
+  Object.values(GAME_STATS).forEach(gs => {
+    const allPlayers = [...gs.homePlayers, ...gs.awayPlayers];
+    const entry = allPlayers.find(r=>r.pid===pid);
+    if (entry) {
+      gamelog.push({
+        week: gs.week,
+        date: gs.date,
+        opp: gs.homePlayers.find(r=>r.pid===pid) ? gs.away : gs.home,
+        result: gs.homePlayers.find(r=>r.pid===pid)
+          ? `${gs.homeScore}–${gs.awayScore} ${gs.homeScore>gs.awayScore?'W':'L'}`
+          : `${gs.awayScore}–${gs.homeScore} ${gs.awayScore>gs.homeScore?'W':'L'}`,
+        ...entry
+      });
+    }
+  });
+  const order = SCHEDULE.map(w=>w.week);
+  gamelog.sort((a,b)=>order.indexOf(a.week)-order.indexOf(b.week));
+
+  const logo = TEAM_LOGOS[p.team] || '';
+  modal.querySelector('.modal-title').textContent = p.name;
+  modal.querySelector('.modal-subtitle').innerHTML = `
+    ${logo?`<img src="${logo}" style="height:16px;width:auto;vertical-align:middle;margin-right:6px;">`:''}
+    ${p.teamName}${p.captain?' · <span style="color:var(--orange);font-weight:700">CAPTAIN</span>':''}
+    ${p.num&&p.num!=='—'?' · #'+p.num:''}`;
+
+  const avgSection = hasStats ? `
+    <div class="profile-stats">
+      <div class="profile-stat-item"><div class="profile-stat-val">${avg(p.pts,p.gp)}</div><div class="profile-stat-lbl">PPG</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${avg(p.reb,p.gp)}</div><div class="profile-stat-lbl">RPG</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${avg(p.ast,p.gp)}</div><div class="profile-stat-lbl">APG</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${avg(p.stl,p.gp)}</div><div class="profile-stat-lbl">SPG</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${avg(p.blk,p.gp)}</div><div class="profile-stat-lbl">BPG</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${fgpct}</div><div class="profile-stat-lbl">FG%</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${tppct}</div><div class="profile-stat-lbl">3P%</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${ftpct}</div><div class="profile-stat-lbl">FT%</div></div>
+      <div class="profile-stat-item"><div class="profile-stat-val">${eff}</div><div class="profile-stat-lbl">EFF</div></div>
+    </div>` : `<div style="color:var(--slate2);font-size:13px;margin-top:12px;">No games played yet</div>`;
+
+  const gamelogSection = gamelog.length > 0 ? `
+    <div class="gamelog-title">Game Log</div>
+    <div class="swipe-hint">Swipe for more stats →</div>
+    <div class="table-scroll"><table class="gamelog-table">
+      <thead><tr>
+        <th class="left">Wk</th>
+        <th class="left">Opponent</th>
+        <th class="left">Result</th>
+        <th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th>
+        <th>FG</th><th>3P</th><th>FT</th>
+      </tr></thead>
+      <tbody>${gamelog.map(g=>`<tr>
+        <td class="left">${isPlayoffWeek(g.week)?g.week:"W"+g.week}</td>
+        <td class="left">vs ${g.opp}</td>
+        <td class="left">${g.result}</td>
+        <td class="gl-pts">${g.pts}</td>
+        <td>${g.reb}</td><td>${g.ast}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.to}</td>
+        <td style="font-size:12px">${g.fgm}/${g.fga}</td>
+        <td style="font-size:12px">${g.tpm}/${g.tpa}</td>
+        <td style="font-size:12px">${g.ftm}/${g.fta}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>` : `<div class="no-gamelog">No game log available yet</div>`;
+
+  modal.querySelector('.modal-body').innerHTML = `
+    <div class="profile-top">
+      <div class="profile-info">
+        <div class="profile-num">${p.num!=='—'?p.num:''}</div>
+        <div class="profile-name">${p.name}</div>
+        <div class="profile-team">${p.teamName} · ${p.gp} GP</div>
+        ${avgSection}
+      </div>
+    </div>
+    ${gamelogSection}`;
+
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePlayer() {
+  document.getElementById('modal-player').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ═══════════════════════════════════════════════════
+// INIT — runs after DOM is ready
+// ═══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+  // Build dynamic data from SCHEDULE + GAME_STATS
+  applyBranding();
+  TEAMS = buildTeams();
+  TEAM_STREAKS = buildStreaks();
+  PLAYERS = buildPlayers();
+  LEAGUE.topPerformer = buildTopPerformer();
+  renderPerformer();
+  renderStandings();
+  renderRecentResults();
+  renderSchedule();
+  renderLeaders();
+  renderFullStats();
+  renderTeamSelector();
+  renderRosterBody();
+
+  // Close modals on overlay click or Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key==='Escape') { closeBoxScore(); closePlayer(); }
+  });
+  var bsModal = document.getElementById('modal-boxscore');
+  if (bsModal) { bsModal.addEventListener('click', function(e){ if (e.target===this) closeBoxScore(); }); }
+  var plModal = document.getElementById('modal-player');
+  if (plModal) { plModal.addEventListener('click', function(e){ if (e.target===this) closePlayer(); }); }
+});
+
+</script>
+
+<!-- Box Score Modal -->
+<div class="modal-overlay" id="modal-boxscore">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Box Score</div>
+        <div class="modal-subtitle"></div>
+      </div>
+      <button class="modal-close" onclick="closeBoxScore()">✕</button>
+    </div>
+    <div class="modal-body"></div>
+  </div>
+</div>
+
+<!-- Player Profile Modal -->
+<div class="modal-overlay" id="modal-player">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Player Profile</div>
+        <div class="modal-subtitle"></div>
+      </div>
+      <button class="modal-close" onclick="closePlayer()">✕</button>
+    </div>
+    <div class="modal-body"></div>
+  </div>
+</div>
+
+</body>
+</html>

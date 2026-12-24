@@ -40,7 +40,7 @@ body{display:flex;flex-direction:column;}
 /* ── Header ─────────────────────────────────────────── */
 .sk-header{background:var(--navy2);border-bottom:1px solid var(--border);padding:12px 16px;flex-shrink:0;}
 .sk-header-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.sk-brand{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;letter-spacing:0.06em;color:var(--orange);}
+.sk-brand{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;letter-spacing:0.06em;color:var(--orange);}
 .sk-header-actions{display:flex;gap:6px;align-items:center;}
 .hdr-icon-btn{background:var(--navy3);border:1px solid var(--border);color:var(--slate);font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;}
 .hdr-icon-btn:active{background:rgba(255,255,255,0.06);}
@@ -78,9 +78,10 @@ body{display:flex;flex-direction:column;}
 .form-label{font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--slate);margin-bottom:8px;display:block;}
 .form-select{width:100%;background:var(--navy2);border:1px solid var(--border);color:var(--white);font-family:'Inter',sans-serif;font-size:15px;padding:12px 14px;appearance:none;-webkit-appearance:none;border-radius:0;}
 .form-select:focus{outline:2px solid var(--orange);outline-offset:0;}
-.week-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.week-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 .week-btn{background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;padding:14px 8px;cursor:pointer;letter-spacing:0.04em;transition:all 0.1s;-webkit-tap-highlight-color:transparent;}
-.week-btn.selected{background:rgba(240,90,26,0.12);border-color:rgba(240,90,26,0.5);color:var(--orange);}
+.week-btn.round{font-size:14px;letter-spacing:0;padding:14px 2px;}
+.week-btn.selected{background:rgba(255,255,255,0.08);border-color:var(--orange);color:var(--orange);}
 .primary-btn{width:100%;background:var(--orange);border:none;color:var(--white);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:0.08em;padding:18px;cursor:pointer;transition:opacity 0.1s;-webkit-tap-highlight-color:transparent;}
 .primary-btn:disabled{opacity:0.35;cursor:not-allowed;}
 .primary-btn:not(:disabled):active{opacity:0.85;}
@@ -231,7 +232,7 @@ body{display:flex;flex-direction:column;}
 <!-- HEADER (visible during game) -->
 <div class="sk-header" id="sk-header" style="display:none;">
   <div class="sk-header-top">
-    <div class="sk-brand">BYL HOOPS</div>
+    <div class="sk-brand" id="sk-brand"></div>
     <div class="sk-header-actions">
       <button class="hdr-icon-btn" onclick="openBoxScore()">📊 Box Score</button>
       <div id="header-game-label" style="font-size:11px;color:var(--slate);text-align:right;line-height:1.4;"></div>
@@ -293,7 +294,7 @@ body{display:flex;flex-direction:column;}
 <!-- ═══════════ SCREEN 1: SETUP ═══════════ -->
 <div class="screen active" id="screen-setup">
   <div class="scroll-body">
-    <div class="roster-error" id="roster-error" style="display:none;">The player list did not load. Make sure <b>roster.js</b> is in the same folder as this page, then reload.</div>
+    <div class="roster-error" id="roster-error" style="display:none;">The league files did not load. Make sure <b>league.js</b> and <b>roster.js</b> are in the same folder as this page, then reload.</div>
     <div class="roster-error" id="storage-error" style="display:none;">This browser is not letting the Scorekeeper save. Turn off private browsing, or keep this page open until you copy the finished game.</div>
     <div class="saved-games" id="saved-games"></div>
     <div class="setup-title">Game Setup</div>
@@ -521,14 +522,25 @@ body{display:flex;flex-direction:column;}
   </div>
 </div>
 
+<script src="league.js"></script>
 <script src="roster.js"></script>
 <script>
-// Teams and players live in roster.js, shared with the Hub.
-var ROSTER_OK = typeof TEAMS_BASE !== 'undefined' && typeof PLAYERS_BASE !== 'undefined';
+// Settings and schedule live in league.js, teams and players in roster.js.
+// Both are shared with the Hub.
+var ROSTER_OK = typeof LEAGUE !== 'undefined' && typeof SCHEDULE !== 'undefined' && typeof TEAMS_BASE !== 'undefined' && typeof PLAYERS_BASE !== 'undefined';
 var BASE_TEAMS   = ROSTER_OK ? TEAMS_BASE : [];
 var BASE_PLAYERS = ROSTER_OK ? PLAYERS_BASE : [];
 
-var WEEKS = [1,2,3,4,5,6];
+var RULES = ROSTER_OK ? LEAGUE.rules : {timeouts:3, foulsWarning:5, foulsPenalty:7};
+var ROUNDS = ROSTER_OK ? SCHEDULE : [];
+
+// Regular season weeks are numbers. Playoff rounds are text ids such as "QF".
+function findRound(w) { return ROUNDS.filter(function(r){ return r.week===w; })[0]; }
+function weekName(w) {
+  if (typeof w==='number') return 'Week '+w;
+  var r=findRound(w); return r ? r.label.replace(/^[^A-Za-z0-9]+/,'') : w;
+}
+function weekShort(w) { return typeof w==='number' ? 'WK '+w : weekName(w).toUpperCase(); }
 
 // ═══════════════════════════════════════════════════
 // STATE
@@ -541,7 +553,7 @@ var state = {
   stats: {},
   log: [],
   teamFouls: {home:0, away:0},
-  timeouts:  {home:3, away:3},
+  timeouts:  {home:RULES.timeouts, away:RULES.timeouts},
   gameId: null, screen: 'screen-setup', copied: false,
   official: {home:'', away:'', ack:false},
   _nextLogId: 1
@@ -554,7 +566,7 @@ function esc(v) {
 // ═══════════════════════════════════════════════════
 // SAVE & RESUME: every change is written to this device
 // ═══════════════════════════════════════════════════
-var STORE_KEY='byl_scorekeeper_games_v1', KEEP_FINISHED=20, saveOk=true;
+var STORE_KEY=(ROSTER_OK?LEAGUE.id:'league')+'_scorekeeper_games_v1', KEEP_FINISHED=20, saveOk=true;
 
 function readGames() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e) { return {}; }
@@ -588,7 +600,7 @@ function renderSavedGames() {
   keys.forEach(function(k){
     var g=games[k].state, el=document.createElement('div'); el.className='saved-game';
     var when=new Date(games[k].savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    el.innerHTML='<div class="saved-game-title">Week '+g.week+' · '+esc(g.homeName)+' vs '+esc(g.awayName)+'</div>'+
+    el.innerHTML='<div class="saved-game-title">'+esc(weekName(g.week))+' · '+esc(g.homeName)+' vs '+esc(g.awayName)+'</div>'+
       '<div class="saved-game-sub">'+(g.copied?'Exported':'Not exported yet')+' · '+g.log.length+' events · '+when+'</div>'+
       '<div class="saved-game-actions"><button class="open-game">'+(g.copied?'OPEN':'RESUME')+'</button><button class="delete-game">DELETE</button></div>';
     el.querySelector('.open-game').onclick=function(){ resumeGame(k); };
@@ -645,15 +657,15 @@ function adjTeamFouls(side, delta) {
   updateFoulDisplay();
 }
 function adjTimeouts(side, delta) {
-  state.timeouts[side] = Math.max(0, Math.min(3, state.timeouts[side] + delta));
+  state.timeouts[side] = Math.max(0, Math.min(RULES.timeouts, state.timeouts[side] + delta));
   updateFoulDisplay();
 }
 function updateFoulDisplay() {
   var hf=state.teamFouls.home, af=state.teamFouls.away;
   var hEl=document.getElementById('h-team-fouls');
   var aEl=document.getElementById('a-team-fouls');
-  hEl.textContent=hf; hEl.className='foul-count'+(hf>=7?' danger':hf>=5?' warn':'');
-  aEl.textContent=af; aEl.className='foul-count'+(af>=7?' danger':af>=5?' warn':'');
+  hEl.textContent=hf; hEl.className='foul-count'+(hf>=RULES.foulsPenalty?' danger':hf>=RULES.foulsWarning?' warn':'');
+  aEl.textContent=af; aEl.className='foul-count'+(af>=RULES.foulsPenalty?' danger':af>=RULES.foulsWarning?' warn':'');
   document.getElementById('h-timeouts').textContent=state.timeouts.home;
   document.getElementById('a-timeouts').textContent=state.timeouts.away;
   saveGame();
@@ -665,18 +677,24 @@ function updateFoulDisplay() {
 document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('roster-error').style.display=ROSTER_OK?'none':'block';
   document.getElementById('storage-error').style.display=writeGames(readGames())?'none':'block';
+  if (ROSTER_OK) {
+    document.getElementById('sk-brand').textContent=LEAGUE.name.toUpperCase();
+    var c=LEAGUE.colors, css=document.documentElement.style;
+    css.setProperty('--navy',c.background); css.setProperty('--navy2',c.panel); css.setProperty('--navy3',c.panelLight);
+    css.setProperty('--orange',c.accent);
+  }
   renderSavedGames();
   var wg = document.getElementById('week-grid');
-  for (var i=0; i<WEEKS.length; i++) {
+  for (var i=0; i<ROUNDS.length; i++) {
     (function(w){
       var b=document.createElement('button');
-      b.className='week-btn'; b.textContent='WK '+w;
+      b.className='week-btn'+(typeof w==='number'?'':' round'); b.textContent=weekShort(w);
       b.onclick=function(){
         document.querySelectorAll('.week-btn').forEach(function(x){x.classList.remove('selected');});
         b.classList.add('selected'); state.week=w; checkSetupReady();
       };
       wg.appendChild(b);
-    })(WEEKS[i]);
+    })(ROUNDS[i].week);
   }
   var sh=document.getElementById('sel-home'), sa=document.getElementById('sel-away');
   for (var j=0; j<BASE_TEAMS.length; j++) {
@@ -757,7 +775,7 @@ function renderFillIns(side) {
 function newPlayerId(name, teamId) {
   var slug=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'player';
   var unnamed=/^(fill-?in|sub|guest|unknown|player)(-?\d+)?$/.test(slug);
-  var base=teamId+'-'+slug+(unnamed?'-w'+state.week+'-'+(teamId===state.homeId?state.awayId:state.homeId):''), id=base, n=2;
+  var base=teamId+'-'+slug+(unnamed?'-w'+String(state.week).toLowerCase()+'-'+(teamId===state.homeId?state.awayId:state.homeId):''), id=base, n=2;
   while (findPlayer(id)) id=base+'-'+(n++);
   return id;
 }
@@ -789,7 +807,7 @@ function enterGame() {
   document.getElementById('sk-header').style.display='block';
   document.getElementById('h-abbr').textContent=abbr(state.homeName);
   document.getElementById('a-abbr').textContent=abbr(state.awayName);
-  document.getElementById('header-game-label').innerHTML='<strong>WK '+state.week+'</strong> · '+state.homeName+' vs '+state.awayName;
+  document.getElementById('header-game-label').innerHTML='<strong>'+esc(weekShort(state.week))+'</strong> · '+state.homeName+' vs '+state.awayName;
   updateScoreboard();
   updateFoulDisplay();
   showScreen('screen-game');
@@ -1125,7 +1143,7 @@ function updateLastEntry() {
 // ═══════════════════════════════════════════════════
 function showFinish() {
   var hs=teamScore('home'), as=teamScore('away');
-  document.getElementById('finish-sub-label').textContent='Week '+state.week+' · '+state.homeName+' '+hs+', '+state.awayName+' '+as;
+  document.getElementById('finish-sub-label').textContent=weekName(state.week)+' · '+state.homeName+' '+hs+', '+state.awayName+' '+as;
   renderBSPreview();
   document.getElementById('official-home-name').textContent=state.homeName;
   document.getElementById('official-away-name').textContent=state.awayName;
@@ -1181,10 +1199,11 @@ function runScoreCheck() {
 function renderExportCode() {
   var hs=+state.official.home, as=+state.official.away, bh=teamScore('home'), ba=teamScore('away');
   var key='W'+state.week+'-'+state.homeId+'-'+state.awayId;
-  var today=new Date();
+  var round=findRound(state.week), today=new Date();
   var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  var dateStr=days[today.getDay()]+', '+months[today.getMonth()]+' '+today.getDate()+', '+today.getFullYear();
+  // The scheduled date, so a game scored later from a recording is dated correctly.
+  var dateStr=round ? round.date : days[today.getDay()]+', '+months[today.getMonth()]+' '+today.getDate()+', '+today.getFullYear();
 
   function buildArr(side) {
     var players=teamPlayers(side), lines=[];
@@ -1198,7 +1217,7 @@ function renderExportCode() {
   }
 
   var code='"'+key+'": {\n'+
-    '  week:'+state.week+', date:"'+dateStr+'",\n'+
+    '  week:'+JSON.stringify(state.week)+', date:"'+dateStr+'",\n'+
     '  home:"'+state.homeName+'", homeId:"'+state.homeId+'", homeScore:'+hs+',\n'+
     '  away:"'+state.awayName+'", awayId:"'+state.awayId+'", awayScore:'+as+',\n'+
     (hs!==bh||as!==ba ? '  needsReview:true, boxHome:'+bh+', boxAway:'+ba+',\n' : '')+
@@ -1236,7 +1255,7 @@ function newGame() {
   state.homeName=''; state.awayName='';
   state.homePlayers=[]; state.awayPlayers=[];
   state.stats={}; state.log=[];
-  state.teamFouls={home:0,away:0}; state.timeouts={home:3,away:3};
+  state.teamFouls={home:0,away:0}; state.timeouts={home:RULES.timeouts,away:RULES.timeouts};
   document.getElementById('sk-header').style.display='none';
   document.getElementById('sel-home').value='';
   document.getElementById('sel-away').value='';
