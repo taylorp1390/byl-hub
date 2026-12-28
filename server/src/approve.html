@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Games to approve</title>
+<style nonce="NONCE">
+:root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--ink:#171b22;--soft:#5a6472;--line:#d9dee6;--go:#1a6b43;--go-ink:#fff;--warn:#8a4b00;--warn-bg:#fff3df;--stop:#a32020;--stop-bg:#fdeaea;--note:#24517f;--note-bg:#e8f1fb}
+@media(prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1b2027;--ink:#eef1f5;--soft:#a3adba;--line:#323a45;--go:#3aa871;--go-ink:#08150e;--warn:#ffc06b;--warn-bg:#35280f;--stop:#ff9a9a;--stop-bg:#3a1b1b;--note:#a9cdf5;--note-bg:#182a3d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 10px}
+p{margin:0}#sub{margin-bottom:14px}.soft{color:var(--soft);font-size:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.score{font-size:20px;font-weight:700;margin:4px 0}.late{color:var(--stop);font-weight:700}
+.note{border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px}.note b{display:block}.note ul{margin:4px 0 0;padding-left:18px}
+.stop{background:var(--stop-bg);color:var(--stop)}.look{background:var(--warn-bg);color:var(--warn)}.info{background:var(--note-bg);color:var(--note)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}.between{justify-content:space-between;margin-top:0;flex-wrap:nowrap}.between+.between,.person{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.between button{flex:none}
+button,select,input{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}button{cursor:pointer;font-weight:600}
+button.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid var(--note);outline-offset:2px}
+details{margin-top:12px}summary{cursor:pointer;min-height:32px;font-size:14px}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%;margin:6px 0 12px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+#msg{position:sticky;top:0;z-index:1}#msg:not(:empty){background:var(--stop-bg);color:var(--stop);padding:12px;border-radius:10px;margin:10px 0}
+input.link{width:100%;font-size:13px}label{font-size:14px;color:var(--soft);display:grid;gap:4px;flex:1 1 180px}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Games to approve</h1>
+  <p class="soft" id="sub">Loading…</p>
+  <div id="msg" role="alert"></div>
+  <section id="waiting"></section>
+  <section id="missing"></section>
+  <section id="decided"></section>
+  <section id="links"></section>
+</main>
+<script nonce="NONCE">
+'use strict';
+const $ = id => document.getElementById(id);
+// Text is always added as text, never as code, because names come from scorers' phones.
+function el(tag, props, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; }
+const day = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function ago(ms) { const m = Math.max(0, Math.floor(ms / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min' : m < 2880 ? Math.floor(m / 60) + ' hr' : Math.floor(m / 1440) + ' days'; }
+const result = b => b.home + ' ' + b.homeScore + ', ' + b.away + ' ' + b.awayScore;
+let newLink = null;
+
+async function call(path, body) {
+  const res = await fetch('/approve/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  // After a day or so the sign-in runs out and Cloudflare answers with its sign-in page instead.
+  if (!(res.headers.get('Content-Type') || '').includes('json')) throw new Error('Your sign-in ran out. Reload this page.');
+  const data = await res.json(); if (!res.ok) throw new Error(data.error); return data;
+}
+async function act(path, body) {
+  document.querySelectorAll('button').forEach(b => { b.disabled = true; }); $('msg').textContent = '';
+  let data = null;
+  try { data = await call(path, body); } catch (e) { $('msg').textContent = e.message; }
+  await load(); return data;
+}
+// Buttons that need a second tap.
+function twice(button, ask, run) { let armed = false; button.onclick = () => { if (armed) return run(); armed = true; button.textContent = ask; }; return button; }
+const note = (kind, title, items) => items && items.length ? el('div', { className: 'note ' + kind }, el('b', { textContent: title }), el('ul', {}, ...items.map(t => el('li', { textContent: t })))) : null;
+
+function table(name, list) {
+  const cols = [['PTS', p => p.pts], ['REB', p => p.reb], ['AST', p => p.ast], ['STL', p => p.stl], ['BLK', p => p.blk], ['TO', p => p.to], ['FG', p => p.fgm + '/' + p.fga], ['3P', p => p.tpm + '/' + p.tpa], ['FT', p => p.ftm + '/' + p.fta]];
+  return el('div', { className: 'wide' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', { textContent: name }), ...cols.map(c => el('th', { textContent: c[0] })))),
+    el('tbody', {}, ...list.map(p => el('tr', {}, el('td', { textContent: '#' + p.num + ' ' + p.name }), ...cols.map(c => el('td', { textContent: c[1](p) })))))));
+}
+function card(g, now) {
+  const wait = now - g.sentAt, blocked = g.stop.length > 0, flagged = g.look.length > 0;
+  const go = el('button', { className: 'go', textContent: 'Approve', disabled: blocked }), approve = () => act('decide', { id: g.id, action: 'approve' });
+  if (flagged && !blocked) twice(go, 'Tap again to approve anyway', approve); else go.onclick = approve;
+  return el('article', { className: 'card' },
+    el('p', { className: 'soft', textContent: g.league + ' · ' + g.week }),
+    el('p', { className: 'score', textContent: result(g.box) }),
+    el('p', { className: 'soft' }, 'Sent by ' + g.scorer + ' · ', el('span', { className: wait > 864e5 ? 'late' : '', textContent: ago(wait) === 'just now' ? 'just now' : 'waiting ' + ago(wait) })),
+    note('stop', 'Can\'t be approved yet', g.stop), note('look', 'Needs a look', g.look),
+    g.changes ? note('info', 'Changes what is on the Hub', g.changes.length ? g.changes : ['Nothing. It matches the Hub.']) : null, note('info', 'Good to know', g.info),
+    el('details', {}, el('summary', { textContent: 'Box score' }), table(g.box.home, g.box.homePlayers), table(g.box.away, g.box.awayPlayers)),
+    el('div', { className: 'row' }, go, twice(el('button', { textContent: 'Dismiss' }), 'Tap again to dismiss', () => act('decide', { id: g.id, action: 'dismiss' }))));
+}
+function links(d) {
+  const league = el('select', {}, ...d.leagues.map(l => el('option', { value: l.id, textContent: l.name }))), scorer = el('input', { maxLength: 40, placeholder: 'First and last name', autocomplete: 'off' });
+  const add = el('button', { textContent: 'Make link' });
+  add.onclick = async () => { const name = scorer.value, r = await act('add-link', { league: league.value, scorer: name }); if (r) { newLink = { name, url: r.url }; await load(); } };
+  let made = null;
+  if (newLink) {
+    const box = el('input', { className: 'link', readOnly: true, value: newLink.url, ariaLabel: 'New scorer link' }), copy = el('button', { textContent: 'Copy link' });
+    copy.onclick = () => { box.select(); navigator.clipboard.writeText(box.value).then(() => { copy.textContent = 'Copied'; }, () => {}); };
+    made = el('div', { className: 'note info' }, el('b', { textContent: 'Link for ' + newLink.name + '. Copy it now, it is only shown once.' }), box, el('div', { className: 'row' }, copy));
+  }
+  return [el('h2', { textContent: 'Scorer links' }), el('div', { className: 'card' },
+    el('div', { className: 'row' }, el('label', {}, 'League', league), el('label', {}, 'Scorer', scorer), add), made,
+    ...d.links.map(l => el('div', { className: 'row between person' }, el('span', { textContent: l.scorer + ' · ' + l.league }), twice(el('button', { textContent: 'Switch off' }), 'Tap again to switch off', () => act('remove-link', { id: l.id })))))];
+}
+async function load() {
+  let d; try { d = await call('list'); } catch (e) { $('msg').textContent = e.message; document.querySelectorAll('button').forEach(b => { b.disabled = false; }); return; }
+  const n = d.waiting.length;
+  $('title').textContent = n ? n + (n === 1 ? ' game' : ' games') + ' to approve' : 'All caught up';
+  $('sub').textContent = n ? 'Longest wait first.' : 'New games show up here when scorers send them.';
+  $('waiting').replaceChildren(...d.waiting.map(g => card(g, d.now)));
+  $('missing').replaceChildren(...(d.missing.length ? [el('h2', { textContent: 'Played but not received' }), el('div', { className: 'card' }, ...d.missing.map(m => el('p', { textContent: m.home + ' vs ' + m.away + ' · ' + m.week + ' · ' + m.league + ' · ' + day(m.startsAt) })))] : []));
+  $('decided').replaceChildren(...(d.decided.length ? [el('h2', { textContent: 'Recently decided' }), el('div', { className: 'card' }, ...d.decided.map(g => el('div', { className: 'row between' },
+    el('span', {}, el('span', { textContent: result(g.box) }), el('br'), el('span', { className: 'soft', textContent: (g.status === 'live' ? 'On the Hub' : 'Dismissed') + ' · ' + g.week + ' · ' + g.league })),
+    twice(el('button', { textContent: 'Undo' }), 'Tap again to undo', () => act('decide', { id: g.id, action: 'undo' })))))] : []));
+  $('links').replaceChildren(...links(d));
+}
+load();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !newLink && !(document.activeElement && document.activeElement.tagName === 'INPUT')) load(); });
+</script>
+</body>
+</html>

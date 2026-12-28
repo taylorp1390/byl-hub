@@ -1,0 +1,4 @@
+node_modules/
+public/
+src/leagues.generated.js
+.wrangler/

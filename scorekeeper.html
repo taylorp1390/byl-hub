@@ -233,6 +233,11 @@ body{display:flex;flex-direction:column;}
 .score-check-ack{display:none;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;margin-top:12px;cursor:pointer;}
 .score-check-ack input{width:22px;height:22px;flex:none;}
 .copy-btn:disabled{opacity:.4;cursor:not-allowed;}
+#send-btn.copied:disabled{opacity:1;cursor:default;} .new-game-btn:disabled{opacity:.4;}
+#copy-instead{margin-bottom:10px;}
+.send-msg{font-size:14px;line-height:1.45;margin:0 0 14px;min-height:20px;}
+.send-msg.ok{color:#4fd18b;} .send-msg.bad{color:#ffb454;}
+.send-banner{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.45;}
 </style>
 </head>
 <body>
@@ -304,6 +309,8 @@ body{display:flex;flex-direction:column;}
   <div class="scroll-body">
     <div class="roster-error" id="roster-error" style="display:none;">The league files did not load. Make sure <b>league.js</b> and <b>roster.js</b> are in the same folder as this page, then reload.</div>
     <div class="roster-error" id="storage-error" style="display:none;">This browser is not letting the Scorekeeper save. Turn off private browsing, or keep this page open until you copy the finished game.</div>
+    <div class="send-banner" id="home-screen-tip" style="display:none;"><b>iPhone: save this page first.</b> Tap Share, then Add to Home Screen, and open it from there each game. Safari can clear unsent games after a week.</div>
+    <div class="send-banner" id="send-banner" style="display:none;"></div>
     <div class="saved-games" id="saved-games"></div>
     <div class="setup-title">Game Setup</div>
     <div class="setup-sub">Select the week and both teams to begin.</div>
@@ -418,17 +425,24 @@ body{display:flex;flex-direction:column;}
     <div id="bs-preview"></div>
     <div class="score-check">
       <div class="score-check-title">Official final score</div>
-      <div class="score-check-sub">Enter the final from the scoreboard or scorer's table. It is checked against your box score before you can copy.</div>
+      <div class="score-check-sub">Enter the final from the scoreboard or scorer's table. It is checked against your box score first.</div>
       <div class="score-check-row"><span id="official-home-name"></span><input id="official-home" type="text" inputmode="numeric" maxlength="3" aria-label="Official home score" oninput="onOfficialInput()"></div>
       <div class="score-check-row"><span id="official-away-name"></span><input id="official-away" type="text" inputmode="numeric" maxlength="3" aria-label="Official away score" oninput="onOfficialInput()"></div>
       <div class="score-check-msg" id="score-check-msg"></div>
-      <label class="score-check-ack" id="score-check-ack"><input type="checkbox" id="official-ack" onchange="onOfficialInput()"><span>I checked the entries and can't fix the difference. Export the official score and mark this game for review.</span></label>
+      <label class="score-check-ack" id="score-check-ack"><input type="checkbox" id="official-ack" onchange="onOfficialInput()"><span>I checked the entries and can't fix the difference. Use the official score and mark this game for review.</span></label>
     </div>
+    <div id="send-area" style="display:none;">
+      <button class="copy-btn" id="send-btn" onclick="sendGame()">SEND GAME</button>
+      <div class="send-msg" id="send-msg" role="status"></div>
+      <button class="new-game-btn" id="copy-instead" onclick="showCopyArea()">COPY INSTEAD (BACKUP)</button>
+    </div>
+    <div id="copy-area">
     <div class="export-box">
       <div class="export-label">GAME_STATS Block — Paste into Hub</div>
       <div class="export-code" id="export-code"></div>
     </div>
     <button class="copy-btn" id="copy-btn" onclick="copyExport()">COPY TO CLIPBOARD</button>
+    </div>
     <button class="new-game-btn" onclick="backToGame()">← BACK TO GAME</button>
     <button class="new-game-btn" onclick="newGame()">START NEW GAME</button>
   </div>
@@ -588,7 +602,7 @@ function saveGame() {
   if (!state.gameId) return;
   var games=readGames();
   games[state.gameId]={savedAt:Date.now(), state:state};
-  var done=Object.keys(games).filter(function(k){ return games[k].state.copied && k!==state.gameId; })
+  var done=Object.keys(games).filter(function(k){ return isDone(games[k].state) && k!==state.gameId; })
     .sort(function(a,b){ return games[b].savedAt-games[a].savedAt; });
   done.splice(KEEP_FINISHED).forEach(function(k){ delete games[k]; });
   // If the phone runs out of room, drop the oldest exported games so the live game still saves.
@@ -605,12 +619,12 @@ var openWeeks=null;
 function renderSavedGames() {
   var games=readGames(), box=document.getElementById('saved-games'); box.innerHTML='';
   var keys=Object.keys(games).sort(function(a,b){
-    return (games[a].state.copied?1:0)-(games[b].state.copied?1:0) || games[b].savedAt-games[a].savedAt;
+    return (isDone(games[a].state)?1:0)-(isDone(games[b].state)?1:0) || games[b].savedAt-games[a].savedAt;
   });
   if (!keys.length) return;
   if (!openWeeks) {
     openWeeks={};
-    if (!games[keys[0]].state.copied) openWeeks[games[keys[0]].state.week]=true;
+    if (!isDone(games[keys[0]].state)) openWeeks[games[keys[0]].state.week]=true;
   }
   var t=document.createElement('div'); t.className='setup-title'; t.textContent='Saved Games'; box.appendChild(t);
   var weeks=[];
@@ -618,12 +632,12 @@ function renderSavedGames() {
   weeks.sort(function(a,b){ return ROUNDS.indexOf(findRound(b))-ROUNDS.indexOf(findRound(a)); });
   weeks.forEach(function(w){
     var inWeek=keys.filter(function(k){ return games[k].state.week===w; });
-    var waiting=inWeek.filter(function(k){ return !games[k].state.copied; }).length, round=findRound(w);
+    var waiting=inWeek.filter(function(k){ return !isDone(games[k].state); }).length, round=findRound(w);
     var sec=document.createElement('div'); sec.className='saved-week';
     var head=document.createElement('button'); head.type='button'; head.className='saved-week-head';
     head.innerHTML='<span class="saved-week-name">'+esc(weekName(w))+'</span>'+
       '<span class="saved-week-info">'+(round?esc(round.date.replace(/^\w+, |, \d{4}$/g,''))+' · ':'')+inWeek.length+(inWeek.length===1?' game':' games')+
-      (waiting?' · <b>'+waiting+' not exported</b>':'')+'</span><span class="saved-week-arrow">▾</span>';
+      (waiting?' · <b>'+waiting+(sendKey?' not sent':' not exported')+'</b>':'')+'</span><span class="saved-week-arrow">▾</span>';
     var body=document.createElement('div'); body.className='saved-week-body';
     function show(){ head.setAttribute('aria-expanded', String(!!openWeeks[w])); body.hidden=!openWeeks[w]; }
     head.onclick=function(){ openWeeks[w]=!openWeeks[w]; show(); };
@@ -635,12 +649,12 @@ function savedGameCard(k, saved) {
   var g=saved.state, el=document.createElement('div'); el.className='saved-game';
   var when=new Date(saved.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   el.innerHTML='<div class="saved-game-title">'+esc(g.homeName)+' vs '+esc(g.awayName)+'</div>'+
-    '<div class="saved-game-sub">'+(g.copied?'Exported':'Not exported yet')+' · '+g.log.length+' events · saved '+when+'</div>'+
-    '<div class="saved-game-actions"><button class="open-game">'+(g.copied?'OPEN':'RESUME')+'</button><button class="delete-game">DELETE</button></div>';
+    '<div class="saved-game-sub">'+gameStatus(g)+' · '+g.log.length+' events · saved '+when+'</div>'+
+    '<div class="saved-game-actions"><button class="open-game">'+(isDone(g)||g.send?'OPEN':'RESUME')+'</button><button class="delete-game">DELETE</button></div>';
   el.querySelector('.open-game').onclick=function(){ resumeGame(k); };
   var del=el.querySelector('.delete-game');
   del.onclick=function(){
-    if (!del._armed) { del._armed=true; del.textContent='TAP AGAIN TO DELETE'; return; }
+    if (!del._armed) { del._armed=true; del.textContent=isDone(g)?'TAP AGAIN TO DELETE':'NOT '+(sendKey?'SENT':'EXPORTED')+'. TAP AGAIN TO DELETE'; return; }
     var all=readGames(); delete all[k]; writeGames(all); renderSavedGames();
   };
   return el;
@@ -717,6 +731,7 @@ document.addEventListener('DOMContentLoaded', function() {
     css.setProperty('--navy',c.background); css.setProperty('--navy2',c.panel); css.setProperty('--navy3',c.panelLight);
     css.setProperty('--orange',c.accent);
   }
+  setUpSending();
   renderSavedGames();
   var wg = document.getElementById('week-grid');
   for (var i=0; i<ROUNDS.length; i++) {
@@ -850,7 +865,7 @@ function enterGame() {
 }
 
 function beforeUnloadGuard(e) {
-  if (state.log.length > 0 && !(state.copied && saveOk)) {
+  if (state.log.length > 0 && !((isDone(state) || isQueued(state)) && saveOk)) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -882,7 +897,7 @@ function makeEvent(pid, side, stat, parentId) {
 }
 function logEvent(pid, side, stat, parentId) {
   var e=makeEvent(pid, side, stat, parentId);
-  applyEvent(e, 1); state.log.push(e); state.copied=false;
+  applyEvent(e, 1); state.log.push(e); markChanged();
   updateScoreboard(); updateLastEntry();
   return e;
 }
@@ -1078,7 +1093,7 @@ function deleteLogEntry(idx) {
   applyEvent(entry,-1);
   state.log.splice(idx,1);
   if (entry.stat==='fgm'||entry.stat==='tpm') dropLinkedAssist(entry.id);
-  state.copied=false;
+  markChanged();
   updateScoreboard(); updateLastEntry();
 }
 
@@ -1096,7 +1111,7 @@ function startReassign(idx) {
         var old=state.log[_reassignLogIdx], fresh=makeEvent(pid, side, old.stat, old.parent);
         fresh.id=old.id;
         applyEvent(old,-1); applyEvent(fresh,1);
-        state.log[_reassignLogIdx]=fresh; state.copied=false;
+        state.log[_reassignLogIdx]=fresh; markChanged();
         // The linked assist no longer fits if the scorer changed teams or was the passer.
         if (old.stat==='fgm'||old.stat==='tpm') {
           var a=state.log.filter(function(e){ return e.parent===old.id && e.stat==='ast'; })[0];
@@ -1184,6 +1199,7 @@ function showFinish() {
   document.getElementById('official-home').value=state.official.home;
   document.getElementById('official-away').value=state.official.away;
   document.getElementById('official-ack').checked=state.official.ack;
+  document.getElementById('copy-area').style.display=sendKey?'none':'block';
   showScreen('screen-finish');
   runScoreCheck();
 }
@@ -1210,7 +1226,7 @@ function onOfficialInput() {
     var el=document.getElementById('official-'+side); el.value=el.value.replace(/\D/g,''); state.official[side]=el.value;
   });
   state.official.ack=document.getElementById('official-ack').checked;
-  state.copied=false;
+  markChanged();
   runScoreCheck(); saveGame();
 }
 function runScoreCheck() {
@@ -1218,7 +1234,7 @@ function runScoreCheck() {
   var entered=o.home!==''&&o.away!=='', bh=teamScore('home'), ba=teamScore('away');
   var match=entered && +o.home===bh && +o.away===ba, ok=match;
   ack.style.display='none';
-  if (!entered) { msg.className='score-check-msg'; msg.textContent='Enter both scores to unlock the export.'; }
+  if (!entered) { msg.className='score-check-msg'; msg.textContent='Enter both scores to finish.'; }
   else if (match) { msg.className='score-check-msg ok'; msg.textContent='✓ Matches your box score.'; }
   else {
     var parts=[[state.homeName,bh-o.home],[state.awayName,ba-o.away]].filter(function(x){ return x[1]; })
@@ -1227,6 +1243,7 @@ function runScoreCheck() {
     ack.style.display='flex'; ok=o.ack;
   }
   document.getElementById('copy-btn').disabled=!ok;
+  renderSend(ok);
   if (ok) renderExportCode(); else document.getElementById('export-code').textContent='Locked until the score check is done.';
 }
 
@@ -1281,10 +1298,136 @@ function copyExport() {
   else fallback();
 }
 
+// ═══════════════════════════════════════════════════
+// SEND GAME: only when the page was opened with a scorer's own link (#k=...)
+// ═══════════════════════════════════════════════════
+// A sent game is saved on this device first, then sent. If there is no signal it
+// waits here and goes when the Scorekeeper is open with signal again.
+var KEY_STORE=(ROSTER_OK?LEAGUE.id:'league')+'_scorekeeper_link', sendKey=readSendKey(), sending=false;
+
+function readSendKey() {
+  var m=/[#&]k=([\w-]{20,})/.exec(location.hash), k=null;
+  try { if (m) localStorage.setItem(KEY_STORE, m[1]); k=localStorage.getItem(KEY_STORE); } catch(e) {}
+  return m ? m[1] : k;
+}
+function isQueued(g) { return !!g.send && g.send.status==='queued'; }
+function isDone(g) {
+  return (!!g.send && g.send.status==='sent' && !g.send.changed) || (!!g.copied && !isQueued(g));
+}
+function markChanged() { state.copied=false; if (state.send) state.send.changed=true; }
+function gameStatus(g) {
+  if (!g.send) return g.copied?'Exported':(sendKey?'Not sent yet':'Not exported yet');
+  if (g.copied && g.send.status==='failed') return 'Exported';
+  if (g.send.status==='failed') return 'Could not send. Open for details';
+  if (g.send.changed) return 'Changed since you sent it';
+  return isQueued(g)?'Waiting to send':'Sent';
+}
+
+function buildGame() {
+  function rows(side) {
+    return teamPlayers(side).filter(function(p){
+      var s=state.stats[p.id];
+      return s && (s.fga||s.fta||s.reb||s.ast||s.stl||s.blk||s.to||s.pf);
+    }).map(function(p){
+      var s=state.stats[p.id], row={pid:p.id, name:p.name, num:p.num};
+      ['pts','reb','ast','stl','blk','to','fgm','fga','tpm','tpa','ftm','fta'].forEach(function(k){ row[k]=s[k]; });
+      return row;
+    });
+  }
+  return {league:LEAGUE.id, gameId:state.gameId, week:state.week, homeId:state.homeId, awayId:state.awayId,
+    homeScore:+state.official.home, awayScore:+state.official.away, homePlayers:rows('home'), awayPlayers:rows('away')};
+}
+
+function sendGame() {
+  state.send={status:'queued', changed:false, body:JSON.stringify(buildGame())};
+  saveGame(); renderSend(true); sendWaiting();
+}
+function renderSend(ready) {
+  if (!sendKey) return;
+  document.getElementById('send-area').style.display='block';
+  var btn=document.getElementById('send-btn'), msg=document.getElementById('send-msg'), s=state.send, text='', look='';
+  btn.disabled=!ready; btn.classList.remove('copied'); btn.textContent=s&&s.changed?'SEND AGAIN':'SEND GAME';
+  document.getElementById('copy-instead').disabled=!ready;
+  if (s && s.changed) { text='You changed this game after sending it. Send it again so the change counts.'; look='bad'; }
+  else if (s && s.status==='sent') { text='Game sent. You can close this page.'; look='ok'; btn.textContent='✓ GAME SENT'; btn.classList.add('copied'); btn.disabled=true; }
+  else if (s && s.status==='failed') { text=s.error; look='bad'; }
+  else if (s && !saveOk) { text='This phone is not saving games. Keep this page open until it says Game sent.'; look='bad'; btn.disabled=true; }
+  else if (s && s.tried) { text='Waiting for signal. The game is saved on this phone. Open the Scorekeeper again when you have signal and it will send.'; look='bad'; btn.textContent='WAITING TO SEND'; btn.disabled=true; }
+  else if (s) { btn.textContent='SENDING…'; btn.disabled=true; }
+  msg.className='send-msg '+look; msg.textContent=text;
+}
+function showCopyArea() { document.getElementById('copy-area').style.display='block'; }
+
+// Changes one game's send status, whether it is the open game or a saved one.
+function updateSend(id, change) {
+  if (state.gameId===id) { if (state.send) change(state.send); saveGame(); return; }
+  var games=readGames(); if (!games[id] || !games[id].state.send) return;
+  change(games[id].state.send); writeGames(games);
+}
+function queuedGames() {
+  var games=readGames(), out=Object.keys(games).filter(function(k){ return k!==state.gameId && isQueued(games[k].state); })
+    .map(function(k){ return {id:k, body:games[k].state.send.body}; });
+  // The open game is read from the page, in case this phone is not saving.
+  if (state.gameId && isQueued(state)) out.push({id:state.gameId, body:state.send.body});
+  return out;
+}
+function postGame(body) {
+  var stop=new AbortController(), timer=setTimeout(function(){ stop.abort(); }, 15000);
+  return fetch('../api/send', {method:'POST', body:body, signal:stop.signal, headers:{'Content-Type':'application/json','Authorization':'Bearer '+sendKey}})
+    .then(function(res){ return res.json().then(function(d){ return {status:res.status, ok:res.ok&&d.ok===true}; }); })
+    .catch(function(){ return {status:0, ok:false}; })
+    .then(function(r){ clearTimeout(timer); return r; });
+}
+function sendWaiting() {
+  if (!sendKey || sending) return;
+  var list=queuedGames(); if (!list.length) return;
+  sending=true;
+  list.reduce(function(chain, g){
+    return chain.then(function(){ return postGame(g.body); }).then(function(r){
+      updateSend(g.id, function(s){
+        if (s.body!==g.body) return; // sent again meanwhile; the newer version goes next
+        if (r.ok) { s.status='sent'; delete s.body; delete s.tried; }
+        else if (r.status===401||r.status===403) { s.status='failed'; s.badLink=true; s.error='This scorer link was switched off or is for another league. Ask for a new link. The game is safe on this phone.'; }
+        else if (r.status===400||r.status===413) { s.status='failed'; s.error='This game could not be sent. Use Copy instead and message it in.'; }
+        else s.tried=true;
+      });
+    });
+  }, Promise.resolve()).then(function(){
+    sending=false; showSendStatus();
+    var again=queuedGames().some(function(g){ return !list.some(function(x){ return x.id===g.id && x.body===g.body; }); });
+    if (again) sendWaiting();
+  });
+}
+function showSendStatus() {
+  if (state.gameId && state.screen==='screen-finish') runScoreCheck();
+  if (document.getElementById('screen-setup').classList.contains('active')) renderSavedGames();
+  var n=queuedGames().length, el=document.getElementById('send-banner');
+  el.style.display=n?'block':'none';
+  el.textContent=n+(n===1?' game is':' games are')+' waiting to send. Keep this page open with signal.';
+}
+function setUpSending() {
+  if ('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(function(){});
+  if (!sendKey || !ROSTER_OK) return;
+  // A new link gets another try at games the old link could not send.
+  var games=readGames(), fixed=false;
+  Object.keys(games).forEach(function(k){
+    var s=games[k].state.send; if (s && s.badLink) { s.status='queued'; delete s.badLink; fixed=true; }
+  });
+  if (fixed) writeGames(games);
+  var iphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  document.getElementById('home-screen-tip').style.display=iphone&&!navigator.standalone?'block':'none';
+  window.addEventListener('online', sendWaiting);
+  // Opening a different link in the same tab only changes the part after #.
+  window.addEventListener('hashchange', function(){ location.reload(); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) sendWaiting(); });
+  setInterval(sendWaiting, 30000);
+  showSendStatus(); sendWaiting();
+}
+
 function newGame() {
   window.removeEventListener('beforeunload', beforeUnloadGuard);
   saveGame();
-  state.gameId=null; state.copied=false; state.official={home:'',away:'',ack:false}; state._nextLogId=1;
+  state.gameId=null; state.copied=false; state.send=null; state.official={home:'',away:'',ack:false}; state._nextLogId=1;
   state.week=null; state.homeId=null; state.awayId=null;
   state.homeName=''; state.awayName='';
   state.homePlayers=[]; state.awayPlayers=[];

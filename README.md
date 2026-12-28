@@ -1,6 +1,6 @@
 # League Hub and Scorekeeper
 
-Each league is one folder with six files:
+Each league is one folder with seven files:
 
 | File | What it holds | Changes |
 |---|---|---|
@@ -10,6 +10,7 @@ Each league is one folder with six files:
 | `logos.js` | League and team logos | At setup |
 | `index.html` | The Hub | Same in every league |
 | `scorekeeper.html` | The Scorekeeper | Same in every league |
+| `sw.js` | Opens the Scorekeeper with no signal | Same in every league |
 
 The main folder is BYL Hoops. `demo/` is a sample league with made-up teams and players.
 
@@ -36,3 +37,7 @@ Regular season weeks are numbers. Playoff rounds are text, such as `"QF"`, `"SF"
 ## Change the Hub or Scorekeeper
 
 Edit the main copy, then copy it to the other league folders and keep each folder's own `<title>` line. The check fails if a copy is out of date.
+
+## Send game
+
+The test site that lets scorers send games without copy and paste is in `server/`. See its README.

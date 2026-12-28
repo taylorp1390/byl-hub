@@ -14,6 +14,7 @@ folders.forEach(folder => {
 
   if (ids[L.LEAGUE.id]) bad('league id "' + L.LEAGUE.id + '" is already used by ' + ids[L.LEAGUE.id]);
   ids[L.LEAGUE.id] = folder;
+  if (read('sw.js') !== fs.readFileSync(path.join(root, 'sw.js'), 'utf8')) bad('sw.js differs from the main copy');
   ['index.html', 'scorekeeper.html'].forEach(f => {
     if (withoutTitle(path.join(dir, f)) !== withoutTitle(path.join(root, f))) bad(f + ' differs from the main copy');
   });
