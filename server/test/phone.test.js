@@ -1,11 +1,15 @@
 // A scorer's phone and the owner's approval page, in a real browser.
-const test = require('node:test'), assert = require('node:assert'), fs = require('fs');
+const test = require('node:test'), assert = require('node:assert'), net = require('net');
 const { chromium, devices } = require('playwright-core');
 const { start, pass } = require('./site.js');
 const shots = process.env.SHOTS; // set to a folder to keep screenshots
 let site, browser, link, errors = [];
 
 const phone = async () => { const c = await browser.newContext(devices['Pixel 7']); c.on('weberror', e => errors.push(e.error().message)); return c; };
+// A tap between the phone and the site. Turning it off is a real outage, unlike the browser's
+// offline switch, which can miss requests from a page that is just opening.
+let tap, open = true; const sockets = new Set();
+const signal = async (c, on) => { open = on; if (!on) sockets.forEach(k => k.destroy()); await c.setOffline(!on); };
 const watch = p => { p.on('dialog', d => d.accept()); return p; };
 const shot = async (p, name) => { if (shots) await p.screenshot({ path: shots + '/' + name + '.png', fullPage: true }); };
 async function stat(p, type, player, then) {
@@ -23,10 +27,17 @@ const saved = async p => p.waitForFunction(async () => { const r = await navigat
 const says = (p, sel, t) => p.waitForFunction(([s, x]) => document.querySelector(s).textContent.includes(x), [sel, t], { timeout: 8000 });
 
 test.before(async () => {
-  site = await start(); link = await site.link('practice', 'Jo Scorer');
+  site = await start(); tap = net.createServer(k => {
+    sockets.add(k); k.on('close', () => sockets.delete(k)).on('error', () => {});
+    if (!open) return k.destroy();
+    const to = net.connect(+new URL(site.url).port, '127.0.0.1'); to.on('error', () => k.destroy()).on('close', () => k.destroy()); k.on('close', () => to.destroy());
+    k.pipe(to).pipe(k);
+  });
+  await new Promise(r => tap.listen(0, '127.0.0.1', r));
+  link = (await site.link('practice', 'Jo Scorer')).replace(site.url, 'http://127.0.0.1:' + tap.address().port);
   browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
 });
-test.after(async () => { await browser.close(); await site.mf.dispose(); });
+test.after(async () => { await browser.close(); tap.close(); await site.mf.dispose(); });
 
 test('score, send, approve, correct, undo', async () => {
   const c = await phone(), p = watch(await c.newPage());
@@ -63,24 +74,24 @@ test('score, send, approve, correct, undo', async () => {
 test('no signal: the page reopens, the game waits, then sends by itself', async () => {
   const c = await phone(); let p = watch(await c.newPage());
   await p.goto(link); await saved(p); await p.reload();
-  await c.setOffline(true);
+  await signal(c, false);
   await p.close(); p = watch(await c.newPage()); await p.goto(link);
   await score(p, 1, 'Uptown Five', 'Ironworks'); await stat(p, 'fgm', 'Terrence Vail', 'noAssist');
   await finish(p, '0', '2'); await p.check('#official-ack').catch(() => {});
   await p.click('#send-btn'); await says(p, '#send-msg', 'Waiting for signal'); await shot(p, '7-waiting');
   await p.reload(); await says(p, '#send-banner', '1 game is waiting');
   assert.equal((await site.owner('/list')).data.waiting.some(g => g.box.home === 'Uptown Five'), false);
-  await c.setOffline(false); await p.waitForFunction(() => document.getElementById('send-banner').style.display === 'none', null, { timeout: 8000 });
+  await signal(c, true); await p.waitForFunction(() => document.getElementById('send-banner').style.display === 'none', null, { timeout: 8000 });
   assert.match(await p.textContent('#saved-games'), /Sent/);
   assert.equal((await site.owner('/list')).data.waiting.filter(g => g.box.home === 'Uptown Five').length, 1);
 });
 
 test('no signal: closing the page and opening it later still sends', async () => {
   const c = await phone(); let p = watch(await c.newPage());
-  await p.goto(link); await saved(p); await c.setOffline(true);
+  await p.goto(link); await saved(p); await signal(c, false);
   await score(p, 2, 'Night Shift', 'Ironworks'); await stat(p, 'fgm', 'Terrence Vail', 'noAssist');
   await finish(p, '0', '2'); await p.click('#send-btn'); await says(p, '#send-msg', 'Waiting for signal'); await p.close();
-  await c.setOffline(false); p = watch(await c.newPage()); await p.goto(link); await says(p, '#saved-games', 'Sent');
+  await signal(c, true); p = watch(await c.newPage()); await p.goto(link); await says(p, '#saved-games', 'Sent');
   assert.equal((await site.owner('/list')).data.waiting.filter(g => g.box.home === 'Night Shift').length, 1);
 });
 
