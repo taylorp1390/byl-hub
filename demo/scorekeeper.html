@@ -205,6 +205,14 @@ body{display:flex;flex-direction:column;}
 
 /* ── Saved games, save status, score check ── */
 .saved-games{margin-bottom:24px;}
+.saved-week{border:1px solid var(--border);border-radius:10px;margin-top:8px;overflow:hidden;}
+.saved-week-head{width:100%;min-height:48px;padding:8px 12px;display:flex;align-items:center;gap:10px;background:var(--navy2);border:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.saved-week-name{font-weight:700;font-size:15px;}
+.saved-week-info{flex:1;color:var(--slate);font-size:12px;text-align:right;}
+.saved-week-info b{color:#ffb454;}
+.saved-week-arrow{color:var(--slate);transition:transform 0.15s;}
+.saved-week-head[aria-expanded="true"] .saved-week-arrow{transform:rotate(180deg);}
+.saved-week-body{padding:8px 8px 0;}
 .saved-game{background:var(--navy2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
 .saved-game-title{font-weight:700;font-size:15px;}
 .saved-game-sub{color:var(--slate);font-size:12px;margin:3px 0 10px;}
@@ -566,7 +574,7 @@ function esc(v) {
 // ═══════════════════════════════════════════════════
 // SAVE & RESUME: every change is written to this device
 // ═══════════════════════════════════════════════════
-var STORE_KEY=(ROSTER_OK?LEAGUE.id:'league')+'_scorekeeper_games_v1', KEEP_FINISHED=20, saveOk=true;
+var STORE_KEY=(ROSTER_OK?LEAGUE.id:'league')+'_scorekeeper_games_v1', KEEP_FINISHED=60, saveOk=true;
 
 function readGames() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e) { return {}; }
@@ -582,35 +590,60 @@ function saveGame() {
   games[state.gameId]={savedAt:Date.now(), state:state};
   var done=Object.keys(games).filter(function(k){ return games[k].state.copied && k!==state.gameId; })
     .sort(function(a,b){ return games[b].savedAt-games[a].savedAt; });
-  done.slice(KEEP_FINISHED).forEach(function(k){ delete games[k]; });
-  writeGames(games);
+  done.splice(KEEP_FINISHED).forEach(function(k){ delete games[k]; });
+  // If the phone runs out of room, drop the oldest exported games so the live game still saves.
+  while (!writeGames(games) && done.length) delete games[done.pop()];
   showSaveStatus();
 }
 function showSaveStatus() {
   var el=document.getElementById('log-count');
   el.innerHTML=state.log.length+' events logged · '+(saveOk?'saved on this device':'<span class="save-bad">NOT SAVED. Keep this page open.</span>');
 }
+// Saved games are grouped by week, latest week first. The week of the newest
+// game that is not exported yet starts open; the rest start closed.
+var openWeeks=null;
 function renderSavedGames() {
   var games=readGames(), box=document.getElementById('saved-games'); box.innerHTML='';
   var keys=Object.keys(games).sort(function(a,b){
     return (games[a].state.copied?1:0)-(games[b].state.copied?1:0) || games[b].savedAt-games[a].savedAt;
   });
   if (!keys.length) return;
+  if (!openWeeks) {
+    openWeeks={};
+    if (!games[keys[0]].state.copied) openWeeks[games[keys[0]].state.week]=true;
+  }
   var t=document.createElement('div'); t.className='setup-title'; t.textContent='Saved Games'; box.appendChild(t);
-  keys.forEach(function(k){
-    var g=games[k].state, el=document.createElement('div'); el.className='saved-game';
-    var when=new Date(games[k].savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    el.innerHTML='<div class="saved-game-title">'+esc(weekName(g.week))+' · '+esc(g.homeName)+' vs '+esc(g.awayName)+'</div>'+
-      '<div class="saved-game-sub">'+(g.copied?'Exported':'Not exported yet')+' · '+g.log.length+' events · '+when+'</div>'+
-      '<div class="saved-game-actions"><button class="open-game">'+(g.copied?'OPEN':'RESUME')+'</button><button class="delete-game">DELETE</button></div>';
-    el.querySelector('.open-game').onclick=function(){ resumeGame(k); };
-    var del=el.querySelector('.delete-game');
-    del.onclick=function(){
-      if (!del._armed) { del._armed=true; del.textContent='TAP AGAIN TO DELETE'; return; }
-      var all=readGames(); delete all[k]; writeGames(all); renderSavedGames();
-    };
-    box.appendChild(el);
+  var weeks=[];
+  keys.forEach(function(k){ var w=games[k].state.week; if (weeks.indexOf(w)<0) weeks.push(w); });
+  weeks.sort(function(a,b){ return ROUNDS.indexOf(findRound(b))-ROUNDS.indexOf(findRound(a)); });
+  weeks.forEach(function(w){
+    var inWeek=keys.filter(function(k){ return games[k].state.week===w; });
+    var waiting=inWeek.filter(function(k){ return !games[k].state.copied; }).length, round=findRound(w);
+    var sec=document.createElement('div'); sec.className='saved-week';
+    var head=document.createElement('button'); head.type='button'; head.className='saved-week-head';
+    head.innerHTML='<span class="saved-week-name">'+esc(weekName(w))+'</span>'+
+      '<span class="saved-week-info">'+(round?esc(round.date.replace(/^\w+, |, \d{4}$/g,''))+' · ':'')+inWeek.length+(inWeek.length===1?' game':' games')+
+      (waiting?' · <b>'+waiting+' not exported</b>':'')+'</span><span class="saved-week-arrow">▾</span>';
+    var body=document.createElement('div'); body.className='saved-week-body';
+    function show(){ head.setAttribute('aria-expanded', String(!!openWeeks[w])); body.hidden=!openWeeks[w]; }
+    head.onclick=function(){ openWeeks[w]=!openWeeks[w]; show(); };
+    inWeek.forEach(function(k){ body.appendChild(savedGameCard(k, games[k])); });
+    show(); sec.appendChild(head); sec.appendChild(body); box.appendChild(sec);
   });
+}
+function savedGameCard(k, saved) {
+  var g=saved.state, el=document.createElement('div'); el.className='saved-game';
+  var when=new Date(saved.savedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  el.innerHTML='<div class="saved-game-title">'+esc(g.homeName)+' vs '+esc(g.awayName)+'</div>'+
+    '<div class="saved-game-sub">'+(g.copied?'Exported':'Not exported yet')+' · '+g.log.length+' events · saved '+when+'</div>'+
+    '<div class="saved-game-actions"><button class="open-game">'+(g.copied?'OPEN':'RESUME')+'</button><button class="delete-game">DELETE</button></div>';
+  el.querySelector('.open-game').onclick=function(){ resumeGame(k); };
+  var del=el.querySelector('.delete-game');
+  del.onclick=function(){
+    if (!del._armed) { del._armed=true; del.textContent='TAP AGAIN TO DELETE'; return; }
+    var all=readGames(); delete all[k]; writeGames(all); renderSavedGames();
+  };
+  return el;
 }
 function resumeGame(id) {
   var saved=readGames()[id]; if (!saved) return;
@@ -629,6 +662,7 @@ function playerStat(pid) {
 function teamPlayers(side) {
   return side === 'home' ? state.homePlayers : state.awayPlayers;
 }
+function sideName(side) { return side === 'home' ? state.homeName : state.awayName; }
 function allGamePlayers() { return state.homePlayers.concat(state.awayPlayers); }
 function findPlayer(pid) {
   var all = allGamePlayers();
@@ -864,12 +898,12 @@ function showAssistPrompt(makePid, makeSide, makerName, makeId) {
   var players=teamPlayers(makeSide).filter(function(p){return p.id!==makePid;});
   var list=document.getElementById('assist-list'); list.innerHTML='';
   var hdr=document.createElement('div');
-  hdr.className='picker-section-header picker-home-header';
-  hdr.innerHTML='<div class="team-dot" style="background:var(--home-accent)"></div>'+(makeSide==='home'?state.homeName:state.awayName)+' teammates';
+  hdr.className='picker-section-header picker-'+makeSide+'-header';
+  hdr.innerHTML='<div class="team-dot" style="background:var(--'+makeSide+'-accent)"></div>'+esc(sideName(makeSide))+' teammates';
   list.appendChild(hdr);
   for (var i=0; i<players.length; i++) {
     (function(p){
-      var btn=document.createElement('button'); btn.className='player-row-btn home-player';
+      var btn=document.createElement('button'); btn.className='player-row-btn '+makeSide+'-player';
       btn.innerHTML='<span class="player-num">'+esc(p.num)+'</span>'+esc(p.name);
       btn.onclick=function(){
         logEvent(p.id, makeSide, 'ast', makeId); closeOverlay('overlay-assist');
@@ -888,12 +922,12 @@ function showTOPrompt(stealSide, stealerName, stealId) {
   var players=teamPlayers(toSide);
   var list=document.getElementById('to-list'); list.innerHTML='';
   var hdr=document.createElement('div');
-  hdr.className='picker-section-header picker-away-header';
-  hdr.innerHTML='<div class="team-dot" style="background:var(--away-accent)"></div>'+(toSide==='home'?state.homeName:state.awayName);
+  hdr.className='picker-section-header picker-'+toSide+'-header';
+  hdr.innerHTML='<div class="team-dot" style="background:var(--'+toSide+'-accent)"></div>'+esc(sideName(toSide));
   list.appendChild(hdr);
   for (var i=0; i<players.length; i++) {
     (function(p){
-      var btn=document.createElement('button'); btn.className='player-row-btn away-player';
+      var btn=document.createElement('button'); btn.className='player-row-btn '+toSide+'-player';
       btn.innerHTML='<span class="player-num">'+esc(p.num)+'</span>'+esc(p.name);
       btn.onclick=function(){
         logEvent(p.id, toSide, 'to', stealId); closeOverlay('overlay-to');
@@ -901,7 +935,7 @@ function showTOPrompt(stealSide, stealerName, stealId) {
       list.appendChild(btn);
     })(players[i]);
   }
-  document.getElementById('to-sub').textContent=stealerName+' steal — turnover on who?';
+  document.getElementById('to-sub').textContent='Steal by '+stealerName+' ('+sideName(stealSide)+'). Which '+sideName(toSide)+' player lost the ball?';
   document.getElementById('overlay-to').classList.add('open');
 }
 function noTO() { closeOverlay('overlay-to'); }
@@ -1261,7 +1295,7 @@ function newGame() {
   document.getElementById('sel-away').value='';
   document.querySelectorAll('.week-btn').forEach(function(b){b.classList.remove('selected');});
   document.getElementById('start-btn').disabled=true;
-  renderSavedGames();
+  openWeeks=null; renderSavedGames();
   showScreen('screen-setup');
 }
 
