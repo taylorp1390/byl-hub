@@ -2,6 +2,7 @@ import LEAGUES from './leagues.generated.js';
 import APPROVE_PAGE from './approve.html';
 import { readGame, matchSchedule, checkGame, boxScore, changes, cleanText } from './checks.js';
 import { isOwner } from './access.js';
+import { setupPublic, setupOwner } from './setup.js';
 
 const MAX_BODY = 64 * 1024, MAX_SENDS_PER_HOUR = 60, HOUR = 3600e3;
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -165,6 +166,7 @@ async function owner(request, env, url) {
       'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
       'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
   }
+  if (url.pathname.startsWith('/approve/setups')) return setupOwner(request, env, url);
   if (request.method === 'GET' && url.pathname === '/approve/list') return list(env);
   if (request.method !== 'POST') return fail('Not found.', 404);
   // Another website must not be able to press these buttons.
@@ -195,6 +197,7 @@ export default {
     const url = new URL(request.url), path = url.pathname;
     try {
       if (path === '/api/send') return request.method === 'POST' ? await send(request, env) : fail('Not found.', 404);
+      if (path === '/setup' || path === '/api/setup' || path === '/api/setup/file') return await setupPublic(request, env, url);
       if (path === '/api/counts') return request.method === 'GET' ? await counts(request, env) : fail('Not found.', 404);
       if (path === '/approve' || path.startsWith('/approve/')) return await owner(request, env, url);
       if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Not found.', 404);

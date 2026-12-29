@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>League setup forms</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--ink:#171b22;--soft:#5a6472;--line:#d9dee6;--link:#24517f}
+@media(prefers-color-scheme:dark){:root{--bg:#12151a;--card:#1b2027;--ink:#eef1f5;--soft:#a3adba;--line:#323a45;--link:#a9cdf5}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:21px;margin:0}
+.soft{color:var(--soft);font-size:14px;margin:0 0 14px}a{color:var(--link)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+dl{margin:0}dl>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+dt{font-weight:600}dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.dot{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);margin-right:8px;vertical-align:-1px}
+.pics{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.pics a{display:block;max-width:150px;font-size:13px;overflow-wrap:anywhere}.pics img{display:block;width:140px;height:140px;object-fit:contain;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+</style></head><body><main><h1>League setup forms</h1><p class="soft" id="sub">Loading…</p><div id="list"></div></main>
+<script nonce="NONCE">
+'use strict';
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== '')); return n; }
+const day = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const lines = (...v) => v.filter(Boolean).join('\n');
+const row = (name, ...kids) => { const k = kids.filter(x => x != null && x !== ''); return el('div', {}, el('dt', { textContent: name }), el('dd', {}, ...(k.length ? k : ['Not given yet']))); };
+const files = list => list.length ? el('div', { className: 'pics' }, ...list.map(f => { const href = '/approve/setups/file?id=' + f.id; return el('a', { href, target: '_blank', rel: 'noopener' }, f.image ? el('img', { src: href, alt: '', loading: 'lazy' }) : null, f.name); })) : null;
+const color = (c, t) => { const d = el('span', { className: 'dot' }); d.style.background = c; return el('div', {}, d, t); };
+const DATE = v => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(v); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : v; };
+const TIME = v => { const m = /^(\d+):(\d+)/.exec(v); return m ? (m[1] % 12 || 12) + ':' + m[2] + (m[1] > 11 ? ' PM' : ' AM') : v; };
+function card(f) {
+  const a = f.answers, s = a.sched;
+  return el('section', {}, el('h2', { textContent: a.league }),
+    el('p', { className: 'soft', textContent: f.times > 1 ? 'Updated ' + day(f.sentAt) + ', first sent ' + day(f.firstAt) : 'Sent ' + day(f.sentAt) }),
+    el('dl', {},
+      row('Season', lines(a.season, a.gym)), row('Contact', lines(a.name, a.phone, a.email)),
+      row('Teams', ...a.teams.map(t => color(t.c, t.n))),
+      row('Look', color(a.c1, 'Main ' + a.c1), color(a.c2, 'Second ' + a.c2), files(a.files.logo)),
+      row('Rules', lines(a.format, 'Bonus at ' + a.bonus, a.dbl === 'None' ? 'No double bonus' : 'Double bonus at ' + a.dbl, a.pf === 'No limit' ? 'No foul-out limit' : 'Players foul out at ' + a.pf, a.to + ' timeouts per game')),
+      row('Playoffs', a.po && (isNaN(a.po) ? a.po : a.po + ' teams')), row('Same record', a.tie),
+      row('Schedule', s === 'make' ? lines('Make one for them', a.days.length && 'Nights: ' + a.days.join(', '), a.alt && 'Different night: ' + a.alt, a.first && 'Starts ' + DATE(a.first), a.start && 'First tip-off ' + TIME(a.start), a.slots && 'Games in a row on each court: ' + a.slots, a.courts && 'Courts at once: ' + a.courts, a.weeks && 'Weeks: ' + a.weeks, a.avoid && 'Avoid: ' + a.avoid) : s === 'have' ? (a.schedText || (a.files.sched.length ? '' : 'They have one, not sent yet')) : 'Coming later', s === 'have' ? files(a.files.sched) : null),
+      row('Rosters', a.rosterText, files(a.files.roster)),
+      row('Agreed', 'Adult league, 18 or older. Will tell players their names and stats are public.')));
+}
+fetch('/approve/setups/list').then(r => { if (!r.ok || !(r.headers.get('Content-Type') || '').includes('json')) throw 0; return r.json(); }).then(all => {
+  $('sub').replaceChildren(all.length ? all.length + (all.length === 1 ? ' league' : ' leagues') + ', newest first. ' : 'No forms yet. ', el('a', { href: '/setup', textContent: 'Open the form' }));
+  $('list').append(...all.map(card));
+}).catch(() => { $('sub').textContent = 'Could not load. Your sign-in may have run out. Reload this page.'; });
+</script></body></html>

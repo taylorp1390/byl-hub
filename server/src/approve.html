@@ -19,6 +19,7 @@ button,select,input{font:inherit;min-height:44px;border-radius:10px;border:1px s
 button.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid var(--note);outline-offset:2px}
 details{margin-top:12px}summary{cursor:pointer;min-height:32px;font-size:14px}.wide{overflow-x:auto}table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%;margin:6px 0 12px}
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+a{color:var(--note)}
 #msg{position:sticky;top:0;z-index:1}#msg:not(:empty){background:var(--stop-bg);color:var(--stop);padding:12px;border-radius:10px;margin:10px 0}
 input.link{width:100%;font-size:13px}label{font-size:14px;color:var(--soft);display:grid;gap:4px;flex:1 1 180px}
 </style>
@@ -27,6 +28,7 @@ input.link{width:100%;font-size:13px}label{font-size:14px;color:var(--soft);disp
 <main>
   <h1 id="title">Games to approve</h1>
   <p class="soft" id="sub">Loading…</p>
+  <p class="soft"><a href="/approve/setups">League setup forms</a></p>
   <div id="msg" role="alert"></div>
   <section id="waiting"></section>
   <section id="missing"></section>

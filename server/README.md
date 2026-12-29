@@ -10,6 +10,9 @@ This folder is a Cloudflare Worker with a small D1 database. It publishes only t
 | `src/checks.js` | Checks a game against the schedule and roster |
 | `src/access.js` | Confirms the approval page is opened by the owner |
 | `src/approve.html` | The approval page |
+| `src/setup.html` | The league setup form, at `/setup` |
+| `src/setup.js` | Saves setup forms and their files, and shows them to the owner |
+| `src/setups.html` | The owner's list of setup forms, at `/approve/setups` |
 | `schema.sql` | The database |
 | `waiting-games-sheet.gs` | Google Sheet script: hourly counts and the 24-hour reminder email |
 | `../sw.js` | Opens the Scorekeeper with no signal. Copy it to every league folder |

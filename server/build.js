@@ -31,7 +31,7 @@ SITES.forEach(site => {
   if (site.emptyStats) src['stats.js'] = 'const GAME_STATS = {};\n';
   const L = vm.runInNewContext(['league.js', 'roster.js', 'stats.js'].map(f => src[f]).join('\n') + '\n;({LEAGUE, SCHEDULE, TEAMS_BASE, PLAYERS_BASE, GAME_STATS})');
   const id = L.LEAGUE.id;
-  if (!/^[a-z0-9-]+$/.test(id) || ['api', 'approve'].includes(id) || leagues[id]) throw new Error('Bad or repeated league id: ' + id);
+  if (!/^[a-z0-9-]+$/.test(id) || ['api', 'approve', 'setup'].includes(id) || leagues[id]) throw new Error('Bad or repeated league id: ' + id);
   src['index.html'] = src['index.html'].replace(/<title>.*<\/title>/, '<title>' + L.LEAGUE.name + '</title>');
   src['scorekeeper.html'] = src['scorekeeper.html'].replace(/<title>.*<\/title>/, '<title>' + L.LEAGUE.name + ' Scorekeeper</title>');
   const ids = {}, games = {}, weeks = {};

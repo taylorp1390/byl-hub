@@ -29,3 +29,27 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_waiting ON games(league, device_game) WHER
 CREATE INDEX IF NOT EXISTS by_status ON games(status, league);
 CREATE INDEX IF NOT EXISTS by_device ON games(league, device_game, id);
 CREATE INDEX IF NOT EXISTS by_link ON games(link_id, sent_at);
+
+-- League setup forms. Each send adds a row, so an earlier version is never lost. form_id is a
+-- long random code made on the commissioner's phone. It lets that phone update its own form.
+CREATE TABLE IF NOT EXISTS setups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  form_id TEXT NOT NULL,
+  body TEXT NOT NULL,
+  sent_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS setups_by_form ON setups(form_id, id);
+
+-- Photos and files added to a setup form, 1.5 MB each at most.
+CREATE TABLE IF NOT EXISTS setup_files (
+  id TEXT PRIMARY KEY,
+  form_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  data BLOB NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS setup_files_by_form ON setup_files(form_id);
+CREATE INDEX IF NOT EXISTS setup_files_by_time ON setup_files(added_at);
