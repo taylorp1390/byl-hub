@@ -326,6 +326,7 @@ body{display:flex;flex-direction:column;}
       <label class="form-label">Away Team</label>
       <select class="form-select" id="sel-away"><option value="">— Select away team —</option></select>
     </div>
+    <div class="send-banner" id="schedule-warning" style="display:none;"></div>
     <button class="primary-btn" id="start-btn" disabled onclick="goToVerify()">VERIFY ROSTERS →</button>
   </div>
 </div>
@@ -757,6 +758,24 @@ document.addEventListener('DOMContentLoaded', function() {
 function checkSetupReady() {
   var ok = state.week && state.homeId && state.awayId && state.homeId !== state.awayId;
   document.getElementById('start-btn').disabled = !ok;
+  warnIfNotScheduled(ok);
+}
+
+// A game missing from the schedule can still be scored, in case the league changed its plans.
+function warnIfNotScheduled(ready) {
+  var box=document.getElementById('schedule-warning'), names={};
+  BASE_TEAMS.forEach(function(t){ names[t.id]=t.name; });
+  var round=ROUNDS.filter(function(r){ return r.week===state.week; })[0], a=names[state.homeId], b=names[state.awayId];
+  var known=Object.keys(names).map(function(id){ return names[id]; });
+  // Playoff places that are not decided yet can't be checked.
+  var show=!!(ready && round && round.games.every(function(g){
+    return known.indexOf(g.home)>=0 && known.indexOf(g.away)>=0 && !(g.home===a&&g.away===b) && !(g.home===b&&g.away===a);
+  }));
+  box.style.display=show?'block':'none'; box.textContent='';
+  if (!show) return;
+  var head=document.createElement('b'); head.textContent=a+' and '+b+' are not scheduled to play each other this week.'; box.appendChild(head);
+  box.appendChild(document.createTextNode(' Check the week and teams. If the schedule changed, you can still score this game, but it can\'t go on the Hub until the schedule is updated. Games this week:'));
+  round.games.forEach(function(g){ var d=document.createElement('div'); d.textContent=g.home+' vs '+g.away; box.appendChild(d); });
 }
 
 // ═══════════════════════════════════════════════════
@@ -1437,7 +1456,7 @@ function newGame() {
   document.getElementById('sel-home').value='';
   document.getElementById('sel-away').value='';
   document.querySelectorAll('.week-btn').forEach(function(b){b.classList.remove('selected');});
-  document.getElementById('start-btn').disabled=true;
+  checkSetupReady();
   openWeeks=null; renderSavedGames();
   showScreen('screen-setup');
 }

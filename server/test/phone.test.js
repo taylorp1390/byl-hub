@@ -111,3 +111,16 @@ test('without a scorer link the Scorekeeper works as before', async () => {
   assert.match(await p.textContent('#export-code'), /W1-harborhawks-backdoorcuts/);
   assert.deepEqual(errors, []);
 });
+
+test('a matchup that is not on the schedule gets a warning before the game starts', async () => {
+  const c = await phone(), p = watch(await c.newPage()), warn = p.locator('#schedule-warning');
+  const pick = async (week, home, away) => { await p.locator('.week-btn').nth(week).click(); await p.selectOption('#sel-home', { label: home }); await p.selectOption('#sel-away', { label: away }); };
+  await p.goto(link);
+  assert.equal(await warn.isVisible(), false);
+  await pick(0, 'Harbor Hawks', 'Night Shift');
+  assert.match(await warn.innerText(), /not scheduled to play each other this week[^]*Harbor Hawks vs Backdoor Cuts/); await shot(p, '7-not-scheduled');
+  assert.equal(await p.isEnabled('#start-btn'), true);
+  await pick(0, 'Backdoor Cuts', 'Harbor Hawks'); assert.equal(await warn.isVisible(), false); // either way round
+  await pick(2, 'Harbor Hawks', 'Night Shift'); assert.equal(await warn.isVisible(), false); // playoff teams not decided
+  await c.close();
+});
