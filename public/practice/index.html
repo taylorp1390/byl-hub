@@ -89,6 +89,7 @@ body{background:var(--navy);color:var(--white);font-family:'Inter',sans-serif;fo
 .week-label{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;color:var(--slate);padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:2px;}
 .game-row{display:grid;grid-template-columns:80px 1fr auto auto;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border2);transition:background 0.1s;}
 .game-row:hover{background:rgba(255,255,255,0.02);}
+.table-note{font-size:12px;color:var(--slate2);line-height:1.45;padding:10px 0 0;}.table-note:empty{display:none;}
 .game-time{font-size:12px;font-weight:500;color:var(--slate2);}
 .game-matchup{display:flex;flex-direction:column;gap:2px;}
 .matchup-teams{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:0.02em;}
@@ -271,6 +272,7 @@ body{background:var(--navy);color:var(--white);font-family:'Inter',sans-serif;fo
   margin-bottom: 24px;
 }
 @media(max-width:600px) { .bs-teams { grid-template-columns: 1fr; } }
+.review-note { border:1px solid var(--court); padding:10px 12px; margin-bottom:16px; font-size:13px; line-height:1.45; }
 .bs-team-header {
   display: flex;
   align-items: center;
@@ -527,6 +529,7 @@ body{background:var(--navy);color:var(--white);font-family:'Inter',sans-serif;fo
           <tbody id="standings-body"></tbody>
         </table>
         </div>
+        <div class="table-note" id="standings-note"></div>
       </div>
       <div class="section-block">
         <div class="section-title">Recent Results</div>
@@ -636,6 +639,19 @@ function weekName(w) {
   return round ? round.label.replace(/^[^A-Za-z0-9]+/, '') : w;
 }
 
+// A game normally uses its week's date. A game on another night has its own.
+function gameDate(week, g) { return g.date || week.date; }
+function mixedDates(week) { return week.games.some(g => gameDate(week, g) !== gameDate(week, week.games[0])); }
+function weekHeading(week) {
+  return week.label + (mixedDates(week) ? '' : ' — ' + (week.games.length ? gameDate(week, week.games[0]) : week.date));
+}
+// In a week with games on different nights, every game shows its own.
+function gameNight(week, g) { return mixedDates(week) ? gameDate(week, g) + ', ' + g.time : ''; }
+// forfeit is "home" or "away": the team that did not play. It loses, whatever the score says.
+function homeWon(g) { return g.forfeit ? g.forfeit === 'away' : g.homeScore > g.awayScore; }
+function resultText(g) { return g.forfeit ? 'Forfeit' : g.homeScore + '\u2013' + g.awayScore; }
+function forfeitNote(g) { return g.forfeit ? (g.forfeit === 'home' ? g.home : g.away) + ' forfeited' : ''; }
+
 // Build TEAMS dynamically from SCHEDULE results
 function buildTeams() {
   const map = {};
@@ -649,7 +665,7 @@ function buildTeams() {
       const h = map[hid.id], a = map[aid.id];
       h.pf += g.homeScore; h.pa += g.awayScore;
       a.pf += g.awayScore; a.pa += g.homeScore;
-      if (g.homeScore > g.awayScore) { h.w++; a.l++; }
+      if (homeWon(g)) { h.w++; a.l++; }
       else { a.w++; h.l++; }
     });
   });
@@ -663,16 +679,18 @@ function buildStreaks() {
   // Process regular season games chronologically per team
   const teamGames = {};
   TEAMS_BASE.forEach(t => { teamGames[t.id] = []; });
-  SCHEDULE.filter(week => !isPlayoffWeek(week.week)).forEach(week => {
-    week.games.forEach(g => {
-      if (g.status !== 'final' || g.homeScore === null) return;
-      const hid = TEAMS_BASE.find(t => t.name === g.home);
-      const aid = TEAMS_BASE.find(t => t.name === g.away);
-      if (!hid || !aid) return;
-      const hw = g.homeScore > g.awayScore;
-      teamGames[hid.id].push(hw ? 'W' : 'L');
-      teamGames[aid.id].push(hw ? 'L' : 'W');
-    });
+  // By date played, so a make-up game counts when it happened.
+  const day = x => Date.parse(gameDate(x.week, x.g).replace(/^\w+, /, '')) || 0;
+  const played = [];
+  SCHEDULE.filter(week => !isPlayoffWeek(week.week)).forEach(week => week.games.forEach(g => played.push({ week, g })));
+  played.sort((a, b) => day(a) - day(b)).forEach(({ g }) => {
+    if (g.status !== 'final' || g.homeScore === null) return;
+    const hid = TEAMS_BASE.find(t => t.name === g.home);
+    const aid = TEAMS_BASE.find(t => t.name === g.away);
+    if (!hid || !aid) return;
+    const hw = homeWon(g);
+    teamGames[hid.id].push(hw ? 'W' : 'L');
+    teamGames[aid.id].push(hw ? 'L' : 'W');
   });
   Object.keys(teamGames).forEach(id => {
     const games = teamGames[id];
@@ -765,11 +783,30 @@ function effScore(p) {
 }
 
 function sortedStandings() {
-  return [...TEAMS].sort((a,b) => {
-    if (b.w!==a.w) return b.w-a.w;
-    return (b.pf-b.pa)-(a.pf-a.pa);
-  });
+  const byDiff = (a,b) => (b.pf-b.pa)-(a.pf-a.pa);
+  const sorted = [...TEAMS].sort((a,b) => b.w-a.w || a.l-b.l || byDiff(a,b));
+  if (!headToHead()) return sorted;
+  // Teams with the same record are ranked by the games among just those teams:
+  // best record in them, then best point difference in them, then every game.
+  const out = [];
+  for (let i=0; i<sorted.length;) {
+    const tied = sorted.filter(t => t.w===sorted[i].w && t.l===sorted[i].l), mini = {};
+    tied.forEach(t => { mini[t.id] = {w:0,l:0,diff:0}; });
+    if (tied.length>1) SCHEDULE.filter(week => !isPlayoffWeek(week.week)).forEach(week => week.games.forEach(g => {
+      const h = tied.find(t => t.name===g.home), a = tied.find(t => t.name===g.away);
+      if (g.status!=='final' || g.homeScore===null || !h || !a) return;
+      const hw = homeWon(g), d = g.homeScore-g.awayScore;
+      mini[h.id][hw?'w':'l']++; mini[a.id][hw?'l':'w']++;
+      mini[h.id].diff += d; mini[a.id].diff -= d;
+    }));
+    // Teams that have not met yet count as even.
+    const rate = t => { const m = mini[t.id]; return m.w+m.l ? m.w/(m.w+m.l) : 0.5; };
+    out.push(...tied.sort((a,b) => rate(b)-rate(a) || mini[b.id].diff-mini[a.id].diff || byDiff(a,b)));
+    i += tied.length;
+  }
+  return out;
 }
+function headToHead() { return LEAGUE.rules.tiebreak === 'head to head'; }
 
 // Build game key from schedule game object
 var _nameToId = null;
@@ -847,6 +884,8 @@ function renderStandings() {
       <td class="td-diff ${dc}">${ds}</td>
     </tr>`;
   }).join('');
+  document.getElementById('standings-note').textContent = headToHead()
+    ? 'Same record? Games between the tied teams decide it, by record, then point difference.' : '';
 }
 
 // ═══════════════════════════════════════════════════
@@ -860,7 +899,7 @@ function renderRecentResults() {
     return;
   }
   const last=played[played.length-1];
-  el.innerHTML=`<div class="week-label">${last.label} — ${last.date}</div>`+
+  el.innerHTML=`<div class="week-label">${weekHeading(last)}</div>`+
     last.games.filter(g=>g.status==='final'&&g.homeScore!==null).map(g=>{
       const key=gameKey(last.week,g);
       const hasBox=!!GAME_STATS[key];
@@ -871,8 +910,9 @@ function renderRecentResults() {
         : '<div class="game-status status-final">Final</div>';
       return '<div class="game-row' + rowClass + '"' + rowClick + '>'
         + '<div class="game-time">' + g.time + '</div>'
-        + '<div class="game-matchup"><div class="matchup-teams">' + g.home + ' vs ' + g.away + '</div></div>'
-        + '<div class="game-result">' + g.homeScore + '\u2013' + g.awayScore + '</div>'
+        + '<div class="game-matchup"><div class="matchup-teams">' + g.home + ' vs ' + g.away + '</div>'
+        + '<div class="matchup-location">' + [gameNight(last,g), forfeitNote(g)].filter(Boolean).join(' · ') + '</div></div>'
+        + '<div class="game-result">' + resultText(g) + '</div>'
         + '<div>' + actionCell + '</div>'
         + '</div>';
     }).join('');
@@ -892,7 +932,7 @@ function renderSchedule() {
       const hasBox=hasScore&&!!GAME_STATS[key];
       var rowClass2 = hasBox ? ' clickable' : '';
       var rowClick2 = hasBox ? ' onclick="openBoxScore(\'' + key + '\')"' : '';
-      var scoreCell = hasScore ? '<div class="game-result">' + g.homeScore + '\u2013' + g.awayScore + '</div>' : '';
+      var scoreCell = hasScore ? '<div class="game-result">' + resultText(g) + '</div>' : '';
       var statusLabel = g.status==='final' ? 'Final' : g.status==='live' ? '&#9679; Live' : '';
       var actionCell2 = hasBox
         ? '<button class="bs-btn" onclick="event.stopPropagation();openBoxScore(\'' + key + '\')">Box Score</button>'
@@ -901,13 +941,13 @@ function renderSchedule() {
         + '<div class="game-time">' + g.time + '</div>'
         + '<div class="game-matchup">'
         + '<div class="matchup-teams">' + g.home + ' vs ' + g.away + '</div>'
-        + '<div class="matchup-location">\uD83D\uDCCD ' + (g.court||'TBD') + '</div>'
+        + '<div class="matchup-location">\uD83D\uDCCD ' + [g.court||'TBD', gameNight(week,g), forfeitNote(g)].filter(Boolean).join(' · ') + '</div>'
         + '</div>'
         + scoreCell
         + '<div>' + actionCell2 + '</div>'
         + '</div>';
     }).join('');
-    return `<div class="week-block"><div class="week-label" ${ls}>${week.label} — ${week.date}</div>${games}</div>`;
+    return `<div class="week-block"><div class="week-label" ${ls}>${weekHeading(week)}</div>${games}</div>`;
   }).join('');
 }
 
@@ -1104,8 +1144,11 @@ function openBoxScore(key) {
 
   modal.querySelector('.modal-title').textContent = `${gs.home} vs ${gs.away}`;
   modal.querySelector('.modal-subtitle').textContent = `${weekName(gs.week)} · ${gs.date}`;
+  const sum = list => list.reduce((n,p) => n + p.pts, 0), boxHome = sum(gs.homePlayers), boxAway = sum(gs.awayPlayers);
+  const review = boxHome!==gs.homeScore || boxAway!==gs.awayScore
+    ? `<div class="review-note"><b>Box score under review.</b> The final score is official. Player points add up to ${boxHome}–${boxAway}, so some player stats may change.</div>` : '';
   modal.querySelector('.modal-body').innerHTML = `
-    <div class="bs-teams">
+    ${review}<div class="bs-teams">
       <div>
         <div class="bs-team-header">
           ${homeLogo?`<img class="bs-team-logo" src="${homeLogo}" alt="">`:''}
