@@ -571,8 +571,8 @@ body{display:flex;flex-direction:column;}
   <div class="overlay-box">
     <div class="overlay-header">
       <div>
-        <div class="overlay-title">Add a late player</div>
-        <div class="overlay-sub">Everything recorded so far stays as it is.</div>
+        <div class="overlay-title">Add a player</div>
+        <div class="overlay-sub" id="late-sub">Everything recorded so far stays as it is.</div>
       </div>
       <button class="overlay-close" onclick="closeOverlay('overlay-late')">✕</button>
     </div>
@@ -583,7 +583,8 @@ body{display:flex;flex-direction:column;}
         <input class="add-player-name" id="late-name" type="text" maxlength="60" placeholder="Player name" autocomplete="off" oninput="checkLatePlayer()">
       </div>
       <div class="late-msg" id="late-msg" role="status"></div>
-      <button class="primary-btn" id="late-add" disabled onclick="addLatePlayer()">ADD PLAYER</button>
+      <button class="primary-btn" id="late-add" disabled onclick="addLatePlayer(false)">ADD PLAYER</button>
+      <button class="secondary-btn setup-extra" id="late-other" style="display:none;" onclick="addLatePlayer(true)">SOMEONE ELSE WITH THE SAME NAME</button>
       <div class="fillin-chips" id="late-known"></div>
     </div>
   </div>
@@ -903,18 +904,24 @@ function renderFillIns(side) {
 
 // The id is built from team and name, so adding the same person next week,
 // or on another device, gives the same id. Unnamed fill-ins are per game.
+// Someone else with a roster player's name never gets that player's id.
 function newPlayerId(name, teamId) {
   var slug=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'player';
   var unnamed=/^(fill-?in|sub|guest|unknown|player)(-?\d+)?$/.test(slug);
   var base=teamId+'-'+slug+(unnamed?'-w'+String(state.week).toLowerCase()+'-'+(teamId===state.homeId?state.awayId:state.homeId):''), id=base, n=2;
-  while (findPlayer(id)) id=base+'-'+(n++);
+  while (findPlayer(id) || BASE_PLAYERS.some(function(p){ return p.id===id; })) id=base+'-'+(n++);
   return id;
 }
 
-// Puts a player in this game and returns them. Someone already on the roster keeps their id.
-function putInGame(side, name, num) {
+// Someone on this team's roster, but not in this game, with exactly this name.
+function rosterMatch(side, name) {
   var teamId=side==='home'?state.homeId:state.awayId;
-  var known=BASE_PLAYERS.filter(function(p){ return p.team===teamId && p.name!=='Fill-In' && p.name.toLowerCase()===name.toLowerCase() && !findPlayer(p.id); })[0];
+  return BASE_PLAYERS.filter(function(p){ return p.team===teamId && p.name!=='Fill-In' && p.name.toLowerCase()===name.toLowerCase() && !findPlayer(p.id); })[0];
+}
+// Puts a player in this game and returns them. known is the roster player the scorer
+// said this is. The same name alone never joins two people's stats.
+function putInGame(side, name, num, known) {
+  var teamId=side==='home'?state.homeId:state.awayId;
   var newP=known ? {id:known.id, name:known.name, num:num||known.num, team:teamId}
                  : {id:newPlayerId(name,teamId), name:name, num:num||'—', team:teamId, isNew:true};
   teamPlayers(side).push(newP);
@@ -925,6 +932,7 @@ function addPlayer(side) {
   var nameIn=document.getElementById('add-'+side+'-name');
   var name=nameIn.value.trim();
   if (!name) { nameIn.focus(); return; }
+  if (rosterMatch(side, name)) { openLatePlayer(side, name, numIn.value.trim()); numIn.value=''; nameIn.value=''; return; }
   putInGame(side, name, numIn.value.trim());
   numIn.value=''; nameIn.value='';
   renderVerifyRoster(side);
@@ -932,10 +940,11 @@ function addPlayer(side) {
 
 // ── A player who arrives after the game starts ───
 var lateSide=null;
-function openLatePlayer() {
+function openLatePlayer(side, name, num) {
+  document.getElementById('late-sub').textContent=state.gameId?'Everything recorded so far stays as it is.':'';
   ['home','away'].forEach(function(s){ document.getElementById('late-'+s).textContent=sideName(s); });
-  document.getElementById('late-num').value=''; document.getElementById('late-name').value='';
-  pickLateSide(null);
+  document.getElementById('late-num').value=num||''; document.getElementById('late-name').value=name||'';
+  pickLateSide(side||null);
   document.getElementById('overlay-late').classList.add('open');
 }
 function pickLateSide(side) {
@@ -960,14 +969,20 @@ function checkLatePlayer() {
     if (same) { ok=false; text=same.name+' is already in this game. If this is someone else, add something to the name.'; }
     else if (number) text=number.name+' also has #'+num+'. Check the number. You can still add this player.';
   }
+  var match=ok && rosterMatch(lateSide, name);
+  if (match) text='Is this '+match.name+' #'+match.num+' from the '+sideName(lateSide)+' roster?'+(text?' '+text:'');
+  document.getElementById('late-add').textContent=match?'YES, SAME PERSON':'ADD PLAYER';
+  document.getElementById('late-other').style.display=match?'block':'none';
   document.getElementById('late-msg').textContent=text;
   document.getElementById('late-add').disabled=!ok;
 }
-function addLatePlayer() {
-  var p=putInGame(lateSide, document.getElementById('late-name').value.trim(), document.getElementById('late-num').value.trim());
+function addLatePlayer(someoneElse) {
+  var name=document.getElementById('late-name').value.trim();
+  var p=putInGame(lateSide, name, document.getElementById('late-num').value.trim(), someoneElse?null:rosterMatch(lateSide, name));
+  closeOverlay('overlay-late');
+  if (!state.gameId) { renderVerifyRoster(lateSide); return; }
   state.played=state.played||{}; state.played[p.id]=true;
   markChanged(); saveGame();
-  closeOverlay('overlay-late');
   // If the scorer was in the middle of a stat, the new player is now on that list.
   if (document.getElementById('overlay-player').classList.contains('open'))
     openPlayerPicker(document.getElementById('overlay-title').textContent, document.getElementById('overlay-sub').textContent, _playerCallback);
@@ -1509,6 +1524,7 @@ function buildGame() {
       return didPlay(p.id);
     }).map(function(p){
       var s=state.stats[p.id]||blankStat(), row={pid:p.id, name:p.name, num:p.num};
+      if (p.isNew) row.isNew=true;
       ['pts','reb','ast','stl','blk','to','fgm','fga','tpm','tpa','ftm','fta'].forEach(function(k){ row[k]=s[k]; });
       return row;
     });
