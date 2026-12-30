@@ -18,6 +18,7 @@ export function readGame(raw) {
       if (!p || !idOk(p.pid) || !STATS.every(s => isCount(p[s]))) return null;
       const row = { pid: p.pid, name: cleanText(p.name, 60) || 'Unknown', num: cleanText(p.num, 3) || '—' };
       STATS.forEach(s => { row[s] = p[s]; });
+      if (p.isNew === true) row.isNew = true;
       return row;
     });
     return out.includes(null) ? null : out;
@@ -56,8 +57,8 @@ function finalScore(league, g) {
 
 // stop: can't go on the Hub. look: the owner should check first. info: worth knowing.
 // needsName: the final differs from the box score and nobody at the league is named as confirming it.
-// now is the time, and other is true when another phone's version of this game is on the Hub.
-export function checkGame(league, key, g, { now = 0, other = false } = {}) {
+// newBefore holds players that approved games added. now is the time, and other is true when another phone's version of this game is on the Hub.
+export function checkGame(league, key, g, { now = 0, other = false, newBefore = {} } = {}) {
   const stop = [], look = [], info = [], slot = league.games[key];
   if (slot && now && slot.startsAt && slot.startsAt > now) look.push('This game is not scheduled until ' + slot.date + '.');
   if (other) look.push('This game is already final on the Hub, from another phone. Approving replaces it.');
@@ -79,6 +80,9 @@ export function checkGame(league, key, g, { now = 0, other = false } = {}) {
     if (p.pts !== 2 * p.fgm + p.tpm + p.ftm || p.fgm > p.fga || p.tpm > p.tpa || p.ftm > p.fta || p.tpm > p.fgm || p.tpa > p.fga)
       stop.push(p.name + ': points and shots do not add up.');
     const known = league.players[p.pid];
+    // The phone builds a new player's id from the name, so two people can end up with one.
+    const earlier = p.isNew && (known || newBefore[p.pid]);
+    if (earlier) look.push(p.name + ' #' + p.num + ' was typed in and shares a record with ' + earlier.name + ' #' + earlier.num + '. Make sure they are the same person before approving.');
     if (!known) {
       info.push('New player: ' + p.name + ' #' + p.num + ' (' + (league.teams[team] || team) + ').');
       const alike = Object.entries(league.players).filter(([, k]) => k.team === team && likelySame(k.name, p.name)).map(([, k]) => k.name)
@@ -100,7 +104,7 @@ export function checkGame(league, key, g, { now = 0, other = false } = {}) {
 // The box score exactly as the Hub's stats.js expects it.
 export function boxScore(league, key, g) {
   const slot = league.games[key], score = finalScore(league, g), bh = total(g.homePlayers), ba = total(g.awayPlayers);
-  const rows = list => list.map(({ pid, name, num, ...stats }) =>
+  const rows = list => list.map(({ pid, name, num, isNew, ...stats }) =>
     ({ pid, name: league.players[pid] ? league.players[pid].name : name, num, ...stats }));
   return {
     week: g.week, date: slot ? slot.date : '',

@@ -217,3 +217,12 @@ test('a game on another night has its own date in the box score', async () => {
   await decide((await flagged()).id, 'approve');
   assert.equal((await hub('practice')).GAME_STATS['W2-nightshift-ironworks'].date, 'Wed, Jan 13, 2027');
 });
+
+test('a typed-in player who shares a record with someone else is flagged, never joined silently', async () => {
+  const jo = row('harborhawks-jo-bell', 'Jo Bell', 20, { isNew: true });
+  await post(ok({ homePlayers: [jo] })); let w = await flagged(); assert.deepEqual(w.look, []); assert.match(w.info.join(), /New player: Jo Bell/);
+  await decide(w.id, 'approve');
+  assert.doesNotMatch(await text('/practice/stats.js'), /isNew/);
+  await post(ok({ gameId: 'wk2', week: 2, homeId: 'uptownfive', awayId: 'harborhawks', homePlayers: [row('u-1', 'Uu', 20)], awayPlayers: [{ ...jo, num: '8', pts: 30, fgm: 15, fga: 15 }] }));
+  assert.match((await flagged()).look.join(), /Jo Bell #8 was typed in and shares a record with Jo Bell #1/);
+});

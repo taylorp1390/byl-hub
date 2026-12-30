@@ -49,7 +49,7 @@ SITES.forEach(site => {
   leagues[id] = {
     name: L.LEAGUE.name, weeks, games, forfeitPoints: L.LEAGUE.rules.forfeitPoints || 0, stats: L.GAME_STATS,
     teams: Object.fromEntries(L.TEAMS_BASE.map(t => [t.id, t.name])),
-    players: Object.fromEntries(L.PLAYERS_BASE.map(p => [p.id, { name: p.name, team: p.team }]))
+    players: Object.fromEntries(L.PLAYERS_BASE.map(p => [p.id, { name: p.name, team: p.team, num: p.num }]))
   };
   fs.mkdirSync(path.join(out, id), { recursive: true });
   FILES.forEach(f => fs.writeFileSync(path.join(out, id, f), src[f]));

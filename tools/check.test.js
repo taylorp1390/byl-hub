@@ -33,6 +33,6 @@ test('a forfeit without a box score is fine', () => {
   assert.deepEqual(r.problems, []);
 });
 test('names that are probably one person', () => {
-  [['DJ', 'DJ Beckford'], ['K.L', 'Kevin Lambert'], ['Mike Ward', 'Michael Ward'], ['Jon Smith', 'John Smith'], ['José Díaz', 'Jose Diaz'], ["O'Neil", 'ONeil']].forEach(([a, b]) => assert.ok(likelySame(a, b), a + ' / ' + b));
-  [['Mark Smith', 'Mike Smith'], ['Fill-In', 'Fill-In 2'], ['Jo', 'Al'], ['Ryan Hayes', 'Ryan Moore'], ['Andre Whitlock', 'Caleb Norwood']].forEach(([a, b]) => assert.ok(!likelySame(a, b), a + ' / ' + b));
+  [['TJ', 'TJ Rowland'], ['O.P', 'Oscar Penfield'], ['Mike Rowland', 'Michael Rowland'], ['Jon Smith', 'John Smith'], ['José Díaz', 'Jose Diaz'], ["O'Neil", 'ONeil']].forEach(([a, b]) => assert.ok(likelySame(a, b), a + ' / ' + b));
+  [['Mark Smith', 'Mike Smith'], ['Fill-In', 'Fill-In 2'], ['Jo', 'Al'], ['Ryan Osgoode', 'Ryan Penfield'], ['Andre Whitlock', 'Caleb Norwood']].forEach(([a, b]) => assert.ok(!likelySame(a, b), a + ' / ' + b));
 });

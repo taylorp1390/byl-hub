@@ -202,4 +202,17 @@ test('ties are decided by games among the tied teams, for two and three teams', 
   await c.close();
 });
 
+test('the same name as a roster player is only joined when the scorer says so', async () => {
+  const c = await phone(), p = watch(await c.newPage()); await p.goto(site.url + '/demo/scorekeeper.html');
+  await p.locator('.week-btn').nth(0).click(); await p.selectOption('#sel-home', { label: 'Harbor Hawks' }); await p.selectOption('#sel-away', { label: 'Backdoor Cuts' }); await p.click('#start-btn');
+  const remove = n => p.locator('#home-roster-list .roster-item', { hasText: n }).locator('.roster-remove-btn').click();
+  await remove('Devin Okafor'); await remove('Theo Brandt');
+  await p.fill('#add-home-name', 'devin okafor'); await p.click('#screen-verify .add-player-btn >> nth=0');
+  await says(p, '#late-msg', 'Is this Devin Okafor #24'); await shot(p, '17-same-name'); await p.click('#late-other');
+  await p.evaluate(() => startGame());
+  await p.click('text=+ ADD A LATE PLAYER'); await p.click('#late-home'); await p.fill('#late-name', 'Theo Brandt'); await p.click('text=YES, SAME PERSON');
+  assert.deepEqual(await p.evaluate(() => state.homePlayers.slice(-2).map(x => [x.id, x.name, !!x.isNew])), [['harborhawks-devin-okafor', 'devin okafor', true], ['d3', 'Theo Brandt', false]]);
+  await c.close();
+});
+
 test('nothing went wrong on any page', () => assert.deepEqual(errors, []));

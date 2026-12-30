@@ -2,6 +2,13 @@
 const { Miniflare, Response } = require('miniflare'), esbuild = require('esbuild'), fs = require('fs'), path = require('path');
 const { generateKeyPairSync, sign } = require('crypto');
 const dir = path.join(__dirname, '..');
+// The server hangs up after refusing an oversized upload, and the next request can catch that
+// closing connection. Browsers retry on a new one, so the tests do too, once.
+const plainFetch = globalThis.fetch;
+globalThis.fetch = (...a) => plainFetch(...a).catch(e => {
+  if (!e.cause || !['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'].includes(e.cause.code)) throw e;
+  return plainFetch(...a);
+});
 const pair = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const b64 = v => Buffer.from(v).toString('base64url');
 

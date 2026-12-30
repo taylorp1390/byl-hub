@@ -17,7 +17,7 @@ function likelySame(one, two) {
   if (!a.length || !b.length) return false;
   if (a.join('') === b.join('')) return true;
   if (a.length > b.length) [a, b] = [b, a];
-  // "DJ" and "DJ Beckford", or "K.L" and "Kevin Lambert".
+  // "TJ" and "TJ Rowland", or "O.P" and "Oscar Penfield".
   if (a.length === 1 && b.length > 1) return a[0] === b[0] || a[0] === b.map(w => w[0]).join('');
   if (a.length === 1) return a[0].length > 4 && oneLetterApart(a[0], b[0]);
   // Same last name, and "Mike" or "M" for "Michael".

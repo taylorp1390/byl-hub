@@ -88,9 +88,10 @@ async function overview(env, now) {
     .filter(r => LEAGUES[r.league]).map(r => ({ ...r, game: JSON.parse(r.body) }));
   const at = r => r.league + '|' + r.game_key, liveAt = {}, copies = {};
   open.forEach(r => { if (r.status === 'live') liveAt[at(r)] = r; else copies[at(r)] = (copies[at(r)] || 0) + 1; });
+  const added = r => Object.fromEntries(newPlayers(LEAGUES[r.league], open.filter(o => o.status === 'live' && o.league === r.league && o.game_key !== r.game_key)).map(p => [p.id, p]));
   const waiting = open.filter(r => r.status === 'waiting').map(r => {
     const league = LEAGUES[r.league], on = liveAt[at(r)],
-      { stop, look, info, needsName } = checkGame(league, r.game_key, r.game, { now, other: !!on && on.device_game !== r.device_game }), box = boxScore(league, r.game_key, r.game);
+      { stop, look, info, needsName } = checkGame(league, r.game_key, r.game, { now, other: !!on && on.device_game !== r.device_game, newBefore: added(r) }), box = boxScore(league, r.game_key, r.game);
     const before = on ? boxScore(league, r.game_key, on.game) : league.stats[r.game_key];
     if (copies[at(r)] > 1) look.push('This game was sent more than once by different phones. Approve one and dismiss the other.');
     if (r.game.swapped) info.push('Home and away were switched to match the schedule.');
