@@ -41,13 +41,13 @@ SITES.forEach(site => {
     w.games.forEach(g => {
       if (!ids[g.home] || !ids[g.away]) return; // playoff places not decided yet
       games['W' + w.week + '-' + ids[g.home] + '-' + ids[g.away]] = {
-        week: w.week, date: w.date, home: g.home, away: g.away, final: g.status !== 'upcoming',
-        startsAt: startsAt(w.date, g.time, L.LEAGUE.timeZone || 'America/New_York')
+        week: w.week, date: g.date || w.date, home: g.home, away: g.away, final: g.status !== 'upcoming',
+        startsAt: startsAt(g.date || w.date, g.time, L.LEAGUE.timeZone || 'America/New_York')
       };
     });
   });
   leagues[id] = {
-    name: L.LEAGUE.name, weeks, games, stats: L.GAME_STATS,
+    name: L.LEAGUE.name, weeks, games, forfeitPoints: L.LEAGUE.rules.forfeitPoints || 0, stats: L.GAME_STATS,
     teams: Object.fromEntries(L.TEAMS_BASE.map(t => [t.id, t.name])),
     players: Object.fromEntries(L.PLAYERS_BASE.map(p => [p.id, { name: p.name, team: p.team }]))
   };

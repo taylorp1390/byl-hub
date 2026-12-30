@@ -1,0 +1,20 @@
+# Runs on every code change. A red mark means don't publish.
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/check.js
+      - run: node --test tools/check.test.js
+      - run: npm ci
+        working-directory: server
+      - run: CHROME=$(which google-chrome) npm test
+        working-directory: server

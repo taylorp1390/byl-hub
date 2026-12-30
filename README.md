@@ -30,6 +30,20 @@ The main folder is BYL Hoops. `demo/` is a sample league with made-up teams and 
 2. Paste each Scorekeeper export into `stats.js`. Add any new players it lists to `roster.js`.
 3. Run `node tools/check.js`.
 
+## Games on another night, and forfeits
+
+- A game on a different night from the rest of its week gets its own date in `league.js`: `{ date:"Wed, Jan 13, 2027", time:"8:00 PM", ... }`.
+- A forfeit has `status:"final"`, both scores as numbers, and `forfeit:"home"` or `forfeit:"away"` for the team that did not play. It has no box score.
+- `rules.forfeitPoints` is what the winner's score counts as. With `0`, a forfeit is a win and a loss and point difference stays the same.
+
+## Ties in the standings
+
+`rules.tiebreak` is `"head to head"` or `"point difference"`. Head to head counts only the games among the tied teams: best record in those games, then best point difference in them, then point difference in every game.
+
+## What the check finds
+
+`node tools/check.js` runs on every code change. A **PROBLEM** must be fixed: impossible dates, two games on one court, a team in two places, scores that differ from the schedule. A **Look at** line may be fine: repeated numbers, two names that may be one person, a box score that does not add up to the final. Its own tests run with `node --test tools/check.test.js`.
+
 ## Playoffs
 
 Regular season weeks are numbers. Playoff rounds are text, such as `"QF"`, `"SF"` and `"F"`. Playoff games do not count in the standings, but their box scores do count in player averages. Replace names such as `#1 Seed` with real team names before scoring the game.

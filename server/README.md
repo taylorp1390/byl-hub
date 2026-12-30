@@ -17,6 +17,10 @@ This folder is a Cloudflare Worker with a small D1 database. It publishes only t
 | `waiting-games-sheet.gs` | Google Sheet script: hourly counts and the 24-hour reminder email |
 | `../sw.js` | Opens the Scorekeeper with no signal. Copy it to every league folder |
 
+## What approving needs
+
+A final score that differs from the box score can't be approved until someone at the league is named as confirming it. The scorer types the name, or the owner does on the approval page. The name is kept with the game and never appears on the Hub, which shows "Box score under review".
+
 ## Test
 
 `npm install`, then `CHROME=/path/to/chrome npm test`. Set `SHOTS=/some/folder` to keep screenshots.

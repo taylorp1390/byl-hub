@@ -11,7 +11,8 @@ const LEAGUE = {
     background: "#101626", panel: "#18213A", panelLight: "#222E4E",
     accent: "#4C8DFF", highlight: "#E0A84A"
   },
-  rules: { timeouts: 3, foulsWarning: 5, foulsPenalty: 7, topPerformer: "points" }
+  rules: { timeouts: 3, foulsWarning: 5, foulsPenalty: 7, topPerformer: "points",
+    tiebreak: "head to head", forfeitPoints: 0 }
 };
 
 const SCHEDULE = [
@@ -28,7 +29,7 @@ const SCHEDULE = [
     games:[
       { time:"7:00 PM", home:"Uptown Five", away:"Harbor Hawks", court:"Main Court", homeScore:null, awayScore:null, status:"upcoming" },
       { time:"8:00 PM", home:"Backdoor Cuts", away:"Bricklayers", court:"Main Court", homeScore:null, awayScore:null, status:"upcoming" },
-      { time:"9:00 PM", home:"Night Shift", away:"Ironworks", court:"Main Court", homeScore:null, awayScore:null, status:"upcoming" },
+      { date:"Wed, Jan 13, 2027", time:"8:00 PM", home:"Night Shift", away:"Ironworks", court:"Main Court", homeScore:null, awayScore:null, status:"upcoming" },
     ]
   },
   {

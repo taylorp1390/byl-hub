@@ -27,7 +27,7 @@ const saved = async p => p.waitForFunction(async () => { const r = await navigat
 const says = (p, sel, t) => p.waitForFunction(([s, x]) => document.querySelector(s).textContent.includes(x), [sel, t], { timeout: 8000 });
 
 test.before(async () => {
-  site = await start(); tap = net.createServer(k => {
+  site = await start({ now: Date.parse('2027-01-05T21:00:00-05:00') }); tap = net.createServer(k => {
     sockets.add(k); k.on('close', () => sockets.delete(k)).on('error', () => {});
     if (!open) return k.destroy();
     const to = net.connect(+new URL(site.url).port, '127.0.0.1'); to.on('error', () => k.destroy()).on('close', () => k.destroy()); k.on('close', () => to.destroy());
@@ -48,7 +48,7 @@ test('score, send, approve, correct, undo', async () => {
   assert.equal(await p.isVisible('#copy-area'), false);
   await p.click('#send-btn'); await says(p, '#send-msg', 'Game sent'); await shot(p, '2-sent');
 
-  const oc = await browser.newContext({ ...devices['Pixel 7'], extraHTTPHeaders: { 'Cf-Access-Jwt-Assertion': pass() } }), o = watch(await oc.newPage());
+  const oc = await browser.newContext({ ...devices['Pixel 7'], extraHTTPHeaders: { 'Cf-Access-Jwt-Assertion': pass({ exp: 4e9 }) } }), o = watch(await oc.newPage());
   o.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await o.goto(site.url + '/approve'); await says(o, '#title', '1 game to approve'); await shot(o, '3-list');
   await o.click('button.go'); await says(o, '#title', 'All caught up');
@@ -60,8 +60,9 @@ test('score, send, approve, correct, undo', async () => {
   // The scorer fixes a mistake after sending.
   await p.evaluate(() => backToGame()); await stat(p, 'ftm', 'Leon Ackerby'); await finish(p, '3', '4');
   await p.fill('#official-away', '3'); await says(p, '#send-msg', 'changed this game');
-  await p.fill('#official-home', '5'); await p.check('#official-ack'); await p.click('#send-btn'); await says(p, '#send-msg', 'Game sent');
-  await o.reload(); await says(o, '#waiting', 'Leon Ackerby: points 2 to 3'); await says(o, '#waiting', 'Needs a look'); await shot(o, '5-correction');
+  await p.fill('#official-home', '5'); await p.check('#official-ack'); assert.equal(await p.isEnabled('#send-btn'), false);
+  await p.fill('#official-by', 'Pat, director'); await shot(p, '4b-confirm'); await p.click('#send-btn'); await says(p, '#send-msg', 'Game sent');
+  await o.reload(); await says(o, '#waiting', 'Leon Ackerby: points 2 to 3'); await says(o, '#waiting', 'Needs a look'); await says(o, '#waiting', 'confirmed by Pat, director'); await shot(o, '5-correction');
   await o.click('button.go'); await says(o, 'button.go', 'Tap again'); await o.click('button.go'); await says(o, '#title', 'All caught up');
   const undo = o.locator('#decided button').first(); await undo.click(); await undo.click(); await says(o, '#title', '1 game to approve');
   await h.reload(); assert.match(await h.textContent('#recent-results'), /3–2/);
@@ -124,3 +125,81 @@ test('a matchup that is not on the schedule gets a warning before the game start
   await pick(2, 'Harbor Hawks', 'Night Shift'); assert.equal(await warn.isVisible(), false); // playoff teams not decided
   await c.close();
 });
+
+test('a late player joins mid-game, keeps every total, and survives a reload', async () => {
+  const c = await phone(), p = watch(await c.newPage());
+  await p.goto(site.url + '/demo/scorekeeper.html'); await score(p, 1, 'Harbor Hawks', 'Backdoor Cuts');
+  await stat(p, 'fgm', 'Marcus Ellery', 'noAssist'); await stat(p, 'tpm', 'Leon Ackerby', 'noAssist');
+  // From the middle of a stat: the player is not on the list.
+  await p.evaluate(() => selectStat('reb')); await p.click('text=+ Player not listed');
+  assert.equal(await p.isEnabled('#late-add'), false);
+  await p.click('#late-home'); await p.fill('#late-name', 'marcus ellery'); await says(p, '#late-msg', 'already in this game'); assert.equal(await p.isEnabled('#late-add'), false);
+  await p.fill('#late-name', 'Terry Lowe'); await p.fill('#late-num', '32'); await says(p, '#late-msg', 'Marcus Ellery also has #32'); await shot(p, '8-late');
+  await p.fill('#late-num', '55'); await p.click('#late-add');
+  await p.locator('#player-list .player-row-btn', { hasText: 'Terry Lowe' }).click(); await stat(p, 'fgm', 'Terry Lowe', 'noAssist');
+  await p.click('text=+ ADD A LATE PLAYER'); await p.click('#late-away'); await p.fill('#late-name', 'Quiet Sub'); await p.click('#late-add');
+  assert.deepEqual([await p.textContent('#h-pts'), await p.textContent('#a-pts')], ['4', '3']);
+  await p.reload(); await p.locator('.saved-week-head').first().click().catch(() => {}); 
+  if (!await p.locator('.open-game').first().isVisible()) await p.locator('.saved-week-head').first().click();
+  await p.locator('.open-game').first().click();
+  assert.deepEqual([await p.textContent('#h-pts'), await p.textContent('#a-pts')], ['4', '3']);
+  await finish(p, '4', '3');
+  let g = await p.evaluate(() => buildGame());
+  assert.deepEqual(g.homePlayers.map(x => [x.name, x.pts, x.reb]), [['Marcus Ellery', 2, 0], ['Terry Lowe', 2, 1]]);
+  assert.deepEqual(g.awayPlayers.map(x => [x.name, x.pts]), [['Leon Ackerby', 3], ['Quiet Sub', 0]]);
+  // Someone on the roster who played without a stat.
+  await p.locator('.played-row', { hasText: 'Devin Okafor' }).click(); await p.locator('.played-row', { hasText: 'Quiet Sub' }).click(); await shot(p, '9-played');
+  g = await p.evaluate(() => buildGame());
+  assert.deepEqual([g.homePlayers.length, g.awayPlayers.length], [3, 1]); assert.match(await p.textContent('#export-code'), /Devin Okafor[^]*Terry Lowe[^]*fillIn:true/);
+  await c.close();
+});
+
+test('a forfeit is recorded, approved, and shown on the Hub', async () => {
+  const c = await phone(), p = watch(await c.newPage());
+  await p.goto(link); assert.equal(await p.isEnabled('#forfeit-btn'), false);
+  await p.locator('.week-btn').nth(0).click(); await p.selectOption('#sel-home', { label: 'Night Shift' }); await p.selectOption('#sel-away', { label: 'Bricklayers' });
+  await p.click('#forfeit-btn'); await shot(p, '10-forfeit'); await p.click('#forfeit-away'); await says(p, '#finish-sub-label', 'Night Shift wins. Bricklayers forfeited.');
+  assert.equal(await p.isVisible('#score-check'), false); await p.click('#send-btn'); await says(p, '#send-msg', 'Game sent'); await shot(p, '11-forfeit-sent');
+  const oc = await browser.newContext({ ...devices['Pixel 7'], extraHTTPHeaders: { 'Cf-Access-Jwt-Assertion': pass({ exp: 4e9 }) } }), o = watch(await oc.newPage());
+  await o.goto(site.url + '/approve'); const card = o.locator('.card', { hasText: 'Night Shift beat Bricklayers by forfeit' }); await card.first().waitFor(); await shot(o, '12-forfeit-list');
+  await card.locator('button.go').click(); await card.locator('button.go').click(); await says(o, '#decided', 'beat Bricklayers by forfeit');
+  const h = watch(await c.newPage()); await h.goto(site.url + '/practice/');
+  assert.match(await h.textContent('#recent-results'), /Bricklayers forfeited/);
+  const t = await h.evaluate(() => TEAMS.filter(x => ['Night Shift', 'Bricklayers'].includes(x.name)).map(x => [x.name, x.w, x.l, x.pf, x.pa]));
+  assert.deepEqual(t.sort(), [['Bricklayers', 0, 1, 0, 0], ['Night Shift', 1, 0, 0, 0]]); assert.equal(await h.evaluate(() => PLAYERS.some(x => x.gp > 0 && /nightshift|bricklayers/.test(x.team))), false);
+  await h.evaluate(() => showPage('schedule', document.querySelector('.nav-tab[onclick*="schedule"]'))); await shot(h, '13-schedule');
+  assert.match(await h.textContent('#full-schedule'), /Main Court · Wed, Jan 13, 2027, 8:00 PM/);
+  await c.close(); await oc.close();
+});
+
+test('the owner types who confirmed a score that does not match', async () => {
+  const key = (await site.link('practice', 'Old phone')).split('#k=')[1], pl = (pid, n) => ({ pid, name: 'x', num: '4', pts: 2 * n, reb: 0, ast: 0, stl: 0, blk: 0, to: 0, fgm: n, fga: n, tpm: 0, tpa: 0, ftm: 0, fta: 0 });
+  await fetch(site.url + '/api/send', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: JSON.stringify({ league: 'practice', gameId: 'old1', week: 1, homeId: 'uptownfive', awayId: 'ironworks', homeScore: 13, awayScore: 8, homePlayers: [pl('q1', 6)], awayPlayers: [pl('q2', 4)] }) });
+  const oc = await browser.newContext({ ...devices['Pixel 7'], extraHTTPHeaders: { 'Cf-Access-Jwt-Assertion': pass({ exp: 4e9 }) } }), o = watch(await oc.newPage());
+  await o.goto(site.url + '/approve'); const card = o.locator('.card', { hasText: 'Uptown Five 13' }), go = card.locator('button.go');
+  assert.equal(await go.isEnabled(), false); await card.locator('input').fill('Pat, director'); await shot(o, '14-who'); await go.click(); await go.click(); await says(o, '#decided', 'Uptown Five 13');
+  const h = watch(await oc.newPage()); await h.goto(site.url + '/practice/'); await h.evaluate(() => openBoxScore('W1-uptownfive-ironworks'));
+  assert.match(await h.textContent('#modal-boxscore'), /Box score under review.*12–8/); await shot(h, '15-review');
+  await oc.close();
+});
+
+test('ties are decided by games among the tied teams, for two and three teams', async () => {
+  const c = await phone(), p = watch(await c.newPage()); await p.goto(site.url + '/demo/'); await shot(p, '16-standings');
+  const rank = games => p.evaluate(list => {
+    const names = ['Harbor Hawks', 'Night Shift', 'Ironworks', 'Uptown Five'];
+    SCHEDULE.length = 0; SCHEDULE.push({ week: 1, date: 'Tue, Jan 5, 2027', label: 'Week 1', games: list.map(([h, a, hs, as, forfeit]) => ({ home: names[h], away: names[a], homeScore: hs, awayScore: as, status: 'final', forfeit })) });
+    TEAMS = buildTeams(); return sortedStandings().filter(t => t.w + t.l).map(t => names.indexOf(t.name));
+  }, games);
+  // 0, 1 and 2 are all 2-1. Each beat one of the others. 2 ran up the score on 3, but among the three it is 0 (+5), 1 (-1), 2 (-4).
+  const three = [[0, 1, 50, 40], [1, 2, 50, 41], [2, 0, 50, 45], [0, 3, 50, 49], [1, 3, 50, 49], [2, 3, 99, 20]];
+  assert.deepEqual(await rank(three), [0, 1, 2, 3]);
+  await p.evaluate(() => { LEAGUE.rules.tiebreak = 'point difference'; }); assert.deepEqual(await rank(three), [2, 0, 1, 3]);
+  await p.evaluate(() => { LEAGUE.rules.tiebreak = 'head to head'; });
+  // Two teams at 1-1: the winner between them is first, even with a worse point difference.
+  assert.deepEqual((await rank([[0, 1, 50, 49], [2, 0, 90, 40], [1, 3, 90, 40]])).filter(x => x < 2), [0, 1]);
+  // A forfeit between tied teams counts as the win.
+  assert.deepEqual((await rank([[0, 1, 0, 0, 'home'], [0, 2, 90, 40], [3, 1, 60, 50]])).filter(x => x < 2), [1, 0]);
+  await c.close();
+});
+
+test('nothing went wrong on any page', () => assert.deepEqual(errors, []));

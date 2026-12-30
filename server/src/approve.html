@@ -42,7 +42,7 @@ const $ = id => document.getElementById(id);
 function el(tag, props, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; }
 const day = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function ago(ms) { const m = Math.max(0, Math.floor(ms / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min' : m < 2880 ? Math.floor(m / 60) + ' hr' : Math.floor(m / 1440) + ' days'; }
-const result = b => b.home + ' ' + b.homeScore + ', ' + b.away + ' ' + b.awayScore;
+const result = b => b.forfeit ? (b.forfeit === 'home' ? b.away + ' beat ' + b.home : b.home + ' beat ' + b.away) + ' by forfeit' : b.home + ' ' + b.homeScore + ', ' + b.away + ' ' + b.awayScore;
 let newLink = null;
 
 async function call(path, body) {
@@ -68,7 +68,10 @@ function table(name, list) {
 }
 function card(g, now) {
   const wait = now - g.sentAt, blocked = g.stop.length > 0, flagged = g.look.length > 0;
-  const go = el('button', { className: 'go', textContent: 'Approve', disabled: blocked }), approve = () => act('decide', { id: g.id, action: 'approve' });
+  const go = el('button', { className: 'go', textContent: 'Approve', disabled: blocked || g.needsName });
+  const who = g.needsName && !blocked ? el('input', { maxLength: 60, autocomplete: 'off', placeholder: 'Name and role' }) : null;
+  if (who) who.oninput = () => { go.disabled = who.value.trim().length < 2; };
+  const approve = () => act('decide', { id: g.id, action: 'approve', confirmedBy: who ? who.value : undefined });
   if (flagged && !blocked) twice(go, 'Tap again to approve anyway', approve); else go.onclick = approve;
   return el('article', { className: 'card' },
     el('p', { className: 'soft', textContent: g.league + ' · ' + g.week }),
@@ -76,7 +79,8 @@ function card(g, now) {
     el('p', { className: 'soft' }, 'Sent by ' + g.scorer + ' · ', el('span', { className: wait > 864e5 ? 'late' : '', textContent: ago(wait) === 'just now' ? 'just now' : 'waiting ' + ago(wait) })),
     note('stop', 'Can\'t be approved yet', g.stop), note('look', 'Needs a look', g.look),
     g.changes ? note('info', 'Changes what is on the Hub', g.changes.length ? g.changes : ['Nothing. It matches the Hub.']) : null, note('info', 'Good to know', g.info),
-    el('details', {}, el('summary', { textContent: 'Box score' }), table(g.box.home, g.box.homePlayers), table(g.box.away, g.box.awayPlayers)),
+    who && el('div', { className: 'row' }, el('label', {}, 'Who at the league confirmed the official score?', who)),
+    g.box.forfeit ? null : el('details', {}, el('summary', { textContent: 'Box score' }), table(g.box.home, g.box.homePlayers), table(g.box.away, g.box.awayPlayers)),
     el('div', { className: 'row' }, go, twice(el('button', { textContent: 'Dismiss' }), 'Tap again to dismiss', () => act('decide', { id: g.id, action: 'dismiss' }))));
 }
 function links(d) {

@@ -6,8 +6,7 @@ const pair = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = genera
 const b64 = v => Buffer.from(v).toString('base64url');
 
 function pass(claims = {}, { key = pair.privateKey, alg = 'RS256' } = {}) {
-  const now = Math.floor(Date.now() / 1000);
-  const body = b64(JSON.stringify({ alg, kid: 'k1' })) + '.' + b64(JSON.stringify({ iss: 'https://team.cloudflareaccess.com', aud: ['aud1'], email: 'owner@example.com', exp: now + 600, ...claims }));
+  const body = b64(JSON.stringify({ alg, kid: 'k1' })) + '.' + b64(JSON.stringify({ iss: 'https://team.cloudflareaccess.com', aud: ['aud1'], email: 'owner@example.com', exp: 4e9, ...claims }));
   return body + '.' + sign('sha256', Buffer.from(body), key).toString('base64url');
 }
 

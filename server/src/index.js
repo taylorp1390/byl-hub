@@ -73,9 +73,9 @@ async function hubFile(env, id, file, asset) {
   const code = file === 'roster.js'
     ? data.length ? '\n' + JSON.stringify(data) + '.forEach(function(p){ if (!PLAYERS_BASE.some(function(x){ return x.id===p.id; })) PLAYERS_BASE.push(p); });\n' : ''
     : '\n' + JSON.stringify(data) + `.forEach(function(g){
-  GAME_STATS[g.key]=g.box;
+  if (g.box.forfeit) delete GAME_STATS[g.key]; else GAME_STATS[g.key]=g.box;
   SCHEDULE.forEach(function(w){ if (w.week===g.box.week) w.games.forEach(function(s){
-    if (s.home===g.box.home && s.away===g.box.away) { s.homeScore=g.box.homeScore; s.awayScore=g.box.awayScore; s.status='final'; }
+    if (s.home===g.box.home && s.away===g.box.away) { s.homeScore=g.box.homeScore; s.awayScore=g.box.awayScore; s.status='final'; s.forfeit=g.box.forfeit; }
   }); });
 });\n`;
   return new Response(text.trimEnd().replace(/;?$/, ';') + code, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' } });
@@ -89,12 +89,13 @@ async function overview(env, now) {
   const at = r => r.league + '|' + r.game_key, liveAt = {}, copies = {};
   open.forEach(r => { if (r.status === 'live') liveAt[at(r)] = r; else copies[at(r)] = (copies[at(r)] || 0) + 1; });
   const waiting = open.filter(r => r.status === 'waiting').map(r => {
-    const league = LEAGUES[r.league], { stop, look, info } = checkGame(league, r.game_key, r.game), box = boxScore(league, r.game_key, r.game);
-    const before = liveAt[at(r)] ? boxScore(league, r.game_key, liveAt[at(r)].game) : league.stats[r.game_key];
+    const league = LEAGUES[r.league], on = liveAt[at(r)],
+      { stop, look, info, needsName } = checkGame(league, r.game_key, r.game, { now, other: !!on && on.device_game !== r.device_game }), box = boxScore(league, r.game_key, r.game);
+    const before = on ? boxScore(league, r.game_key, on.game) : league.stats[r.game_key];
     if (copies[at(r)] > 1) look.push('This game was sent more than once by different phones. Approve one and dismiss the other.');
     if (r.game.swapped) info.push('Home and away were switched to match the schedule.');
     return {
-      id: r.id, league: league.name, week: weekName(league, r.game.week), scorer: r.scorer, sentAt: r.sent_at, box, stop, look, info,
+      id: r.id, league: league.name, week: weekName(league, r.game.week), scorer: r.scorer, sentAt: r.sent_at, box, stop, look, info, needsName,
       changes: before ? changes(before, box) : null
     };
   });
@@ -114,27 +115,31 @@ async function list(env) {
     "SELECT g.id, g.league, g.game_key, g.status, g.body, g.decided_at, l.scorer FROM games g JOIN links l ON l.id = g.link_id WHERE g.status IN ('live','dismissed') ORDER BY g.decided_at DESC LIMIT 20").all())
     .results.filter(r => LEAGUES[r.league]).map(r => {
       const box = boxScore(LEAGUES[r.league], r.game_key, JSON.parse(r.body));
-      return { id: r.id, league: LEAGUES[r.league].name, week: weekName(LEAGUES[r.league], box.week), status: r.status, decidedAt: r.decided_at, box: { home: box.home, away: box.away, homeScore: box.homeScore, awayScore: box.awayScore } };
+      return { id: r.id, league: LEAGUES[r.league].name, week: weekName(LEAGUES[r.league], box.week), status: r.status, decidedAt: r.decided_at, box: { home: box.home, away: box.away, homeScore: box.homeScore, awayScore: box.awayScore, forfeit: box.forfeit } };
     });
   const links = (await env.DB.prepare('SELECT id, league, scorer, created_at FROM links WHERE off_at IS NULL ORDER BY league, scorer').all())
     .results.map(l => ({ id: l.id, scorer: l.scorer, league: LEAGUES[l.league] ? LEAGUES[l.league].name : l.league }));
   return reply({ now, waiting, missing, decided, links, leagues: Object.entries(LEAGUES).map(([id, l]) => ({ id, name: l.name })) });
 }
 
-async function decide(env, { id, action }) {
+async function decide(env, { id, action, confirmedBy }) {
   const row = Number.isInteger(id) && await env.DB.prepare('SELECT * FROM games WHERE id = ?').bind(id).first();
   if (!row || !LEAGUES[row.league]) return fail('That game was not found.', 404);
   const now = Date.now(), db = env.DB, stale = () => fail('This game changed since the list loaded. The list has been refreshed.', 409);
   let result;
   if (action === 'approve') {
     if (row.status !== 'waiting') return stale();
-    const { stop } = checkGame(LEAGUES[row.league], row.game_key, JSON.parse(row.body));
+    const game = JSON.parse(row.body), { stop, needsName } = checkGame(LEAGUES[row.league], row.game_key, game);
     if (stop.length) return fail(stop.join(' '), 422);
+    if (needsName) {
+      game.confirmedBy = cleanText(confirmedBy, 60);
+      if (game.confirmedBy.length < 2) return fail('Type the name of the person at the league who confirmed the official score.', 422);
+    }
     const still = "EXISTS (SELECT 1 FROM games WHERE id = ? AND status = 'waiting')";
     result = await db.batch([
       db.prepare(`UPDATE games SET previous_id = (SELECT id FROM games WHERE league = ? AND game_key = ? AND status = 'live') WHERE id = ? AND status = 'waiting'`).bind(row.league, row.game_key, id),
       db.prepare(`UPDATE games SET status = 'old' WHERE league = ? AND game_key = ? AND status = 'live' AND ${still}`).bind(row.league, row.game_key, id),
-      db.prepare("UPDATE games SET status = 'live', decided_at = ? WHERE id = ? AND status = 'waiting'").bind(now, id)]);
+      db.prepare("UPDATE games SET status = 'live', decided_at = ?, body = ? WHERE id = ? AND status = 'waiting'").bind(now, JSON.stringify(game), id)]);
   } else if (action === 'dismiss') {
     result = [await db.prepare("UPDATE games SET status = 'dismissed', decided_at = ? WHERE id = ? AND status = 'waiting'").bind(now, id).run()];
   } else if (action === 'undo') {

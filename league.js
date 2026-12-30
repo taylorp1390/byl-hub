@@ -19,7 +19,9 @@ const LEAGUE = {
     timeouts: 3,             // per team
     foulsWarning: 5,         // team fouls turn yellow
     foulsPenalty: 7,         // team fouls turn red
-    topPerformer: "points"   // "points" or "efficiency"
+    topPerformer: "points",  // "points" or "efficiency"
+    tiebreak: "point difference", // or "head to head"
+    forfeitPoints: 0         // the winner's points in a forfeit; 0 leaves point difference alone
   }
 };
 
