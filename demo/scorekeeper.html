@@ -917,35 +917,46 @@ function renderVerifyRoster(side) {
 // Named fill-ins who have played before keep the same permanent id.
 function renderFillIns(side) {
   var box=document.getElementById(side+'-fillins'), teamId=side==='home'?state.homeId:state.awayId; box.innerHTML='';
-  BASE_PLAYERS.filter(function(p){ return p.team===teamId && p.fillIn && p.name!=='Fill-In' && !findPlayer(p.id); }).forEach(function(p){
+  teamPeople(teamId).filter(function(p){ return p.fillIn; }).forEach(function(p){
     var b=document.createElement('button'); b.textContent='+ '+p.name+' #'+p.num+' (fill-in)';
-    b.onclick=function(){ teamPlayers(side).push({id:p.id,name:p.name,num:p.num,team:p.team}); renderVerifyRoster(side); };
+    b.onclick=function(){ putInGame(side, p.name, p.num, p); renderVerifyRoster(side); };
     box.appendChild(b);
   });
 }
 
-// The id is built from team and name, so adding the same person next week,
-// or on another device, gives the same id. Unnamed fill-ins are per game.
-// Someone else with a roster player's name never gets that player's id.
-function newPlayerId(name, teamId) {
-  var slug=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'player';
-  var unnamed=/^(fill-?in|sub|guest|unknown|player)(-?\d+)?$/.test(slug);
-  var base=teamId+'-'+slug+(unnamed?'-w'+String(state.week).toLowerCase()+'-'+(teamId===state.homeId?state.awayId:state.homeId):''), id=base, n=2;
-  while (findPlayer(id) || BASE_PLAYERS.some(function(p){ return p.id===id; })) id=base+'-'+(n++);
+// A new player's id is random. It says nothing about the name or team, so it can stay with
+// the person when either one changes, and two people can never get the same one.
+function newPlayerId() {
+  var set='23456789abcdefghjkmnpqrstuvwxyz', id='p-';
+  while (id.length<14) { var n=crypto.getRandomValues(new Uint8Array(1))[0]; if (n<set.length*8) id+=set[n%set.length]; }
   return id;
 }
 
-// Someone on this team's roster, but not in this game, with exactly this name.
+// Everyone this team has: the roster, then players this phone added in earlier games who
+// are not on the roster yet. Choosing one of them keeps that person's id.
+function teamPeople(teamId) {
+  var list=BASE_PLAYERS.filter(function(p){ return p.team===teamId && p.name!=='Fill-In'; }), games=readGames();
+  Object.keys(games).sort(function(a,b){ return games[b].savedAt-games[a].savedAt; }).forEach(function(k){
+    var g=games[k].state;
+    (g.homePlayers||[]).concat(g.awayPlayers||[]).forEach(function(p){
+      if (!p.isNew || p.team!==teamId || /^(fill-?in|sub|guest|unknown|player)([ -]?\d+)?$/i.test(p.name)) return;
+      if (!list.concat(BASE_PLAYERS).some(function(x){ return x.id===p.id; })) list.push({id:p.id, name:p.name, num:p.num, team:p.team, fillIn:true, isNew:true});
+    });
+  });
+  return list.filter(function(p){ return !findPlayer(p.id); });
+}
+
+// Someone this team already has, but not in this game, with exactly this name.
 function rosterMatch(side, name) {
-  var teamId=side==='home'?state.homeId:state.awayId;
-  return BASE_PLAYERS.filter(function(p){ return p.team===teamId && p.name!=='Fill-In' && p.name.toLowerCase()===name.toLowerCase() && !findPlayer(p.id); })[0];
+  return teamPeople(side==='home'?state.homeId:state.awayId).filter(function(p){ return p.name.toLowerCase()===name.toLowerCase(); })[0];
 }
 // Puts a player in this game and returns them. known is the roster player the scorer
 // said this is. The same name alone never joins two people's stats.
 function putInGame(side, name, num, known) {
   var teamId=side==='home'?state.homeId:state.awayId;
   var newP=known ? {id:known.id, name:known.name, num:num||known.num, team:teamId}
-                 : {id:newPlayerId(name,teamId), name:name, num:num||'—', team:teamId, isNew:true};
+                 : {id:newPlayerId(), name:name, num:num||'—', team:teamId, isNew:true};
+  if (known && known.isNew) newP.isNew=true;
   teamPlayers(side).push(newP);
   return newP;
 }
@@ -974,7 +985,7 @@ function pickLateSide(side) {
   ['home','away'].forEach(function(s){ document.getElementById('late-'+s).setAttribute('aria-pressed', String(s===side)); });
   // People already on this team who are not in the game: one tap, and no typing mistakes.
   var box=document.getElementById('late-known'), teamId=side==='home'?state.homeId:state.awayId; box.innerHTML='';
-  if (side) BASE_PLAYERS.filter(function(p){ return p.team===teamId && p.name!=='Fill-In' && !findPlayer(p.id); }).forEach(function(p){
+  if (side) teamPeople(teamId).forEach(function(p){
     var b=document.createElement('button'); b.type='button'; b.textContent=p.name+' #'+p.num;
     b.onclick=function(){ document.getElementById('late-name').value=p.name; document.getElementById('late-num').value=p.num==='—'?'':p.num; checkLatePlayer(); };
     box.appendChild(b);

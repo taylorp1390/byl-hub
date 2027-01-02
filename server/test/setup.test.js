@@ -76,7 +76,7 @@ test('a commissioner fills it in on a phone, loses signal, sends it, then adds m
   await next();
   await pick('#po1'); await pick('#tie0'); await next();
   await pick('#sched-make'); await pick('#days0'); await p.fill('#alt', 'Week 3 on Wed'); await next();
-  await p.fill('#rosterText', 'Hawks: Jo 3'); await next();
+  assert.match(await p.innerText('#form'), /player emails[\s\S]*Only we see them/); await p.fill('#rosterText', 'Hawks: Jo 3'); await next();
   await pick('#adult'); await pick('#told');
   await c.setOffline(true); await next(); await p.waitForFunction(() => /No connection/.test(document.body.innerText)); assert.equal((await list()).length, 0);
   await c.setOffline(false); await next(); await p.waitForFunction(() => /Got it, Sam/.test(document.body.innerText));

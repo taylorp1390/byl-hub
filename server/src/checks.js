@@ -80,16 +80,17 @@ export function checkGame(league, key, g, { now = 0, other = false, newBefore = 
     if (p.pts !== 2 * p.fgm + p.tpm + p.ftm || p.fgm > p.fga || p.tpm > p.tpa || p.ftm > p.fta || p.tpm > p.fgm || p.tpa > p.fga)
       stop.push(p.name + ': points and shots do not add up.');
     const known = league.players[p.pid];
-    // The phone builds a new player's id from the name, so two people can end up with one.
-    const earlier = p.isNew && (known || newBefore[p.pid]);
+    // Older copies of the Scorekeeper build a new player's id from the name, so two people can end up with one.
+    // A random id (p-...) is only used again when the scorer picked that person.
+    const earlier = p.isNew && !/^p-[a-z0-9]{12}$/.test(p.pid) && (known || newBefore[p.pid]);
     if (earlier) look.push(p.name + ' #' + p.num + ' was typed in and shares a record with ' + earlier.name + ' #' + earlier.num + '. Make sure they are the same person before approving.');
-    if (!known) {
+    if (!known && !newBefore[p.pid]) {
       info.push('New player: ' + p.name + ' #' + p.num + ' (' + (league.teams[team] || team) + ').');
-      const alike = Object.entries(league.players).filter(([, k]) => k.team === team && likelySame(k.name, p.name)).map(([, k]) => k.name)
+      const alike = Object.entries({ ...league.players, ...newBefore }).filter(([, k]) => k.team === team && likelySame(k.name, p.name)).map(([, k]) => k.name)
         .concat(list.filter(q => q !== p && !league.players[q.pid] && list.indexOf(q) < i && likelySame(q.name, p.name)).map(q => q.name));
       if (alike.length) look.push(p.name + ' was added as a new player but may be ' + alike.join(' or ') + '. Approving gives them separate stats.');
     }
-    else if (known.team !== team) look.push(known.name + ' is on another team\'s roster.');
+    else if ((known || newBefore[p.pid]).team !== team) look.push((known || newBefore[p.pid]).name + ' is on another team\'s roster.');
   }));
   let differs = false;
   [[home, g.homePlayers, g.homeScore], [away, g.awayPlayers, g.awayScore]].forEach(([name, list, score]) => {

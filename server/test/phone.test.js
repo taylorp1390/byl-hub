@@ -211,7 +211,26 @@ test('the same name as a roster player is only joined when the scorer says so', 
   await says(p, '#late-msg', 'Is this Devin Okafor #24'); await shot(p, '17-same-name'); await p.click('#late-other');
   await p.evaluate(() => startGame());
   await p.click('text=+ ADD A LATE PLAYER'); await p.click('#late-home'); await p.fill('#late-name', 'Theo Brandt'); await p.click('text=YES, SAME PERSON');
-  assert.deepEqual(await p.evaluate(() => state.homePlayers.slice(-2).map(x => [x.id, x.name, !!x.isNew])), [['harborhawks-devin-okafor', 'devin okafor', true], ['d3', 'Theo Brandt', false]]);
+  const last = await p.evaluate(() => state.homePlayers.slice(-2).map(x => [x.id, x.name, !!x.isNew]));
+  assert.match(last[0][0], /^p-[a-z0-9]{12}$/); assert.deepEqual([last[0].slice(1), last[1]], [['devin okafor', true], ['d3', 'Theo Brandt', false]]);
+  await c.close();
+});
+
+test('a new player gets a random id, and keeps it in a later game only when the scorer picks them', async () => {
+  const c = await phone(), p = watch(await c.newPage()); await p.goto(site.url + '/demo/scorekeeper.html');
+  const setup = async (home, away) => { await p.locator('.week-btn').nth(0).click(); await p.selectOption('#sel-home', { label: home }); await p.selectOption('#sel-away', { label: away }); await p.click('#start-btn'); };
+  const add = async name => { await p.fill('#add-home-name', name); await p.fill('#add-home-num', '55'); await p.click('#screen-verify .add-player-btn >> nth=0'); };
+  const last = () => p.evaluate(() => { const x = state.homePlayers.slice(-1)[0]; return [x.id, !!x.isNew]; });
+  await setup('Harbor Hawks', 'Backdoor Cuts'); await add('Jo Bell'); const [jo, isNew] = await last(); await add('Guest');
+  assert.match(jo, /^p-[a-z0-9]{12}$/); assert.ok(isNew); await p.evaluate(() => { startGame(); saveGame(); });
+  // Another team doesn't see Jo, and the same name there is someone else.
+  await p.reload(); await setup('Night Shift', 'Bricklayers'); assert.doesNotMatch(await p.textContent('#home-fillins'), /Jo Bell/);
+  await add('Jo Bell'); assert.notEqual((await last())[0], jo);
+  // Jo's own team does, as a button and when the name is typed again.
+  await p.reload(); await setup('Harbor Hawks', 'Backdoor Cuts'); assert.doesNotMatch(await p.textContent('#home-fillins'), /Guest/);
+  await p.click('#home-fillins >> text=Jo Bell #55'); assert.deepEqual(await last(), [jo, true]);
+  await p.reload(); await setup('Harbor Hawks', 'Backdoor Cuts'); await add('jo bell'); await says(p, '#late-msg', 'Is this Jo Bell #55');
+  await p.click('#late-other'); assert.notEqual((await last())[0], jo);
   await c.close();
 });
 

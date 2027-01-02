@@ -226,3 +226,12 @@ test('a typed-in player who shares a record with someone else is flagged, never 
   await post(ok({ gameId: 'wk2', week: 2, homeId: 'uptownfive', awayId: 'harborhawks', homePlayers: [row('u-1', 'Uu', 20)], awayPlayers: [{ ...jo, num: '8', pts: 30, fgm: 15, fga: 15 }] }));
   assert.match((await flagged()).look.join(), /Jo Bell #8 was typed in and shares a record with Jo Bell #1/);
 });
+
+test('a random id is trusted when it is used again, and a second id for the same name is flagged', async () => {
+  const jo = row('p-23456789abcd', 'Jo Bell', 20, { isNew: true }), next = (gameId, p) => ok({ gameId, week: 2, homeId: 'uptownfive', awayId: 'harborhawks', homePlayers: [row('u-1', 'Uu', 20)], awayPlayers: [{ ...p, pts: 30, fgm: 15, fga: 15 }] });
+  await post(ok({ homePlayers: [jo] })); await decide((await flagged()).id, 'approve');
+  await post(next('wk2', jo)); let w = await flagged(); assert.doesNotMatch(w.look.concat(w.info).join(), /Jo Bell/);
+  await decide(w.id, 'dismiss');
+  await post(next('wk2b', { ...jo, pid: 'p-bcdefghjkmnp' })); w = await flagged();
+  assert.match(w.look.join(), /Jo Bell was added as a new player but may be Jo Bell/); assert.deepEqual(w.stop, []);
+});

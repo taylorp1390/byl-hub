@@ -20,6 +20,8 @@ const cases = [
   ['a forfeit with a box score', L => { week(L).games[0].forfeit = 'away'; }, 'problems', /forfeited game has a box score/],
   ['a badly written forfeit', L => { week(L).games[0].forfeit = 'Backdoor Cuts'; }, 'problems', /"home" or "away"/],
   ['a player listed twice in a box score', L => { box(L).homePlayers.push(box(L).homePlayers[0]); }, 'problems', /listed twice/],
+  ['a player email', L => { L.PLAYERS_BASE[0].note = 'sam@example.com'; }, 'problems', /private player list/],
+  ['a player phone number', L => { L.PLAYERS_BASE[0].phone = '555'; }, 'problems', /private player list/],
   ['an unknown font', L => { L.LEAGUE.font = 'comic'; }, 'problems', /font must be one of: classic, bold/],
   ['a badly written color', L => { L.LEAGUE.colors.accent = 'blue'; }, 'problems', /color accent/],
   ['an unknown tie rule', L => { L.LEAGUE.rules.tiebreak = 'coin'; }, 'problems', /tiebreak/],

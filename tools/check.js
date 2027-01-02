@@ -41,6 +41,9 @@ function checkLeague(L) {
       if (likelySame(p.name, q.name)) warn(p.teamName + ': ' + q.name + ' and ' + p.name + ' may be the same person');
     });
   });
+  // These files are public, so contact details must never be in them.
+  const hidden = JSON.stringify([L.TEAMS_BASE, L.PLAYERS_BASE, L.GAME_STATS]);
+  if (/[^\s"@]+@[^\s"@]+\.[a-z]{2,}/i.test(hidden) || /"(e-?mail|phone)":/i.test(hidden)) bad('roster.js or stats.js has an email or phone number. Keep those in the private player list');
   Object.keys(L.TEAM_LOGOS).forEach(id => { if (!teamIds.includes(id)) bad('logo for unknown team ' + id); });
 
   const games = {}, weeks = {}, courts = {}, busy = {};

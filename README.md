@@ -19,7 +19,7 @@ The main folder is BYL Hoops. `demo/` is a sample league with made-up teams and 
 
 1. Copy `demo/` to a new folder.
 2. In `league.js`, set a new unique `id`, then the name, season, colors, rules and schedule. Clear `notice`. Set scores to `null` and status to `"upcoming"`.
-3. In `roster.js`, list the teams and players. Give every player a permanent id.
+3. In `roster.js`, list the teams and players. Give every player a permanent id. A new id is random, such as `p-7kq2mx94htzb`, and never made from a name or team. Ids already in use stay as they are.
 4. In `logos.js`, replace the logos. A team without one shows its name only.
 5. In `stats.js`, empty the braces.
 6. Make the Home Screen icon: `npm ci` in `server/`, then `CHROME=/path/to/chrome node tools/icons.js your-folder`.
@@ -42,6 +42,12 @@ All of it is in `league.js`, and applies to the Hub and the Scorekeeper.
 1. Enter the official scores in `league.js` and set each game to `"final"`.
 2. Paste each Scorekeeper export into `stats.js`. Add any new players it lists to `roster.js`.
 3. Run `node tools/check.js`.
+
+## Player ids and emails
+
+- An id belongs to one person. Keep it when the name, number or team changes, and never give it to anyone else.
+- The Scorekeeper gives a new player a random id. Players it added before are offered by name, and picking one keeps their id. On another phone, the same person gets a second id until the first is in `roster.js`. The approval page and `tools/check.js` point out likely repeats.
+- Player emails and phone numbers are private. They never go in this repository or in any file the site serves, and the check fails if one does.
 
 ## Games on another night, and forfeits
 
