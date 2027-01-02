@@ -4,9 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sample City League Scorekeeper</title>
+<!-- No app.webmanifest here: it would drop the scorer's own link (#k=...) from the Home Screen icon. -->
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Scorekeeper">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
+  --head:   'Barlow Condensed';
   --navy:   #0B1628;
   --navy2:  #111E33;
   --navy3:  #182844;
@@ -40,15 +45,15 @@ body{display:flex;flex-direction:column;}
 /* ── Header ─────────────────────────────────────────── */
 .sk-header{background:var(--navy2);border-bottom:1px solid var(--border);padding:12px 16px;flex-shrink:0;}
 .sk-header-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.sk-brand{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;letter-spacing:0.06em;color:var(--orange);}
+.sk-brand{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--head),sans-serif;font-weight:900;font-size:18px;letter-spacing:0.06em;color:var(--orange);}
 .sk-header-actions{display:flex;gap:6px;align-items:center;}
 .hdr-icon-btn{background:var(--navy3);border:1px solid var(--border);color:var(--slate);font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;}
 .hdr-icon-btn:active{background:rgba(255,255,255,0.06);}
 .sk-score-bar{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;}
 .sk-team-score{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;}
-.sk-team-abbr{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.1em;color:var(--slate);}
-.sk-score-num{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:36px;line-height:1;color:var(--white);}
-.sk-vs{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;color:var(--slate2);}
+.sk-team-abbr{font-family:var(--head),sans-serif;font-weight:700;font-size:13px;letter-spacing:0.1em;color:var(--slate);}
+.sk-score-num{font-family:var(--head),sans-serif;font-weight:900;font-size:36px;line-height:1;color:var(--white);}
+.sk-vs{font-family:var(--head),sans-serif;font-weight:700;font-size:16px;color:var(--slate2);}
 .sk-log-count{font-size:11px;color:var(--slate2);text-align:center;margin-top:2px;}
 
 /* Foul/TO bars */
@@ -61,7 +66,7 @@ body{display:flex;flex-direction:column;}
 .foul-controls{display:flex;align-items:center;gap:4px;}
 .foul-adj{background:var(--navy3);border:1px solid var(--border);color:var(--slate);font-size:14px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;flex-shrink:0;}
 .foul-adj:active{background:rgba(255,255,255,0.08);}
-.foul-count{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;color:var(--white);width:22px;text-align:center;}
+.foul-count{font-family:var(--head),sans-serif;font-weight:700;font-size:18px;color:var(--white);width:22px;text-align:center;}
 .foul-count.warn{color:var(--gold);}
 .foul-count.danger{color:var(--red);}
 .to-count-row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px;}
@@ -72,41 +77,41 @@ body{display:flex;flex-direction:column;}
 .scroll-body{flex:1;overflow-y:auto;padding:20px 16px 40px;}
 
 /* ── Setup ──────────────────────────────────────────── */
-.setup-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:26px;letter-spacing:0.04em;margin-bottom:4px;}
+.setup-title{font-family:var(--head),sans-serif;font-weight:800;font-size:26px;letter-spacing:0.04em;margin-bottom:4px;}
 .setup-sub{font-size:13px;color:var(--slate);margin-bottom:24px;}
 .form-group{margin-bottom:20px;}
 .form-label{font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--slate);margin-bottom:8px;display:block;}
 .form-select{width:100%;background:var(--navy2);border:1px solid var(--border);color:var(--white);font-family:'Inter',sans-serif;font-size:15px;padding:12px 14px;appearance:none;-webkit-appearance:none;border-radius:0;}
 .form-select:focus{outline:2px solid var(--orange);outline-offset:0;}
 .week-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
-.week-btn{background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;padding:14px 8px;cursor:pointer;letter-spacing:0.04em;transition:all 0.1s;-webkit-tap-highlight-color:transparent;}
+.week-btn{background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:var(--head),sans-serif;font-weight:700;font-size:18px;padding:14px 8px;cursor:pointer;letter-spacing:0.04em;transition:all 0.1s;-webkit-tap-highlight-color:transparent;}
 .week-btn.round{font-size:14px;letter-spacing:0;padding:14px 2px;}
 .week-btn.selected{background:rgba(255,255,255,0.08);border-color:var(--orange);color:var(--orange);}
-.primary-btn{width:100%;background:var(--orange);border:none;color:var(--white);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:0.08em;padding:18px;cursor:pointer;transition:opacity 0.1s;-webkit-tap-highlight-color:transparent;}
+.primary-btn{width:100%;background:var(--orange);border:none;color:var(--white);font-family:var(--head),sans-serif;font-weight:800;font-size:20px;letter-spacing:0.08em;padding:18px;cursor:pointer;transition:opacity 0.1s;-webkit-tap-highlight-color:transparent;}
 .primary-btn:disabled{opacity:0.35;cursor:not-allowed;}
 .primary-btn:not(:disabled):active{opacity:0.85;}
 
 /* ── Roster verify screen ───────────────────────────── */
 .verify-team-header{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:14px;}
-.verify-team-name{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px;letter-spacing:0.04em;color:var(--white);}
+.verify-team-name{font-family:var(--head),sans-serif;font-weight:800;font-size:22px;letter-spacing:0.04em;color:var(--white);}
 .verify-team-sub{font-size:12px;color:var(--slate);}
 .roster-verify-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
 .roster-item{display:flex;align-items:center;gap:10px;background:var(--navy2);border:1px solid var(--border);padding:10px 12px;}
-.roster-num-input{width:44px;background:var(--navy3);border:1px solid var(--border);color:var(--white);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;text-align:center;padding:6px 4px;-webkit-appearance:none;}
+.roster-num-input{width:44px;background:var(--navy3);border:1px solid var(--border);color:var(--white);font-family:var(--head),sans-serif;font-weight:700;font-size:16px;text-align:center;padding:6px 4px;-webkit-appearance:none;}
 .roster-num-input:focus{outline:1px solid var(--orange);}
 .roster-name-label{flex:1;font-family:'Inter',sans-serif;font-size:14px;font-weight:500;color:var(--white);}
 .roster-remove-btn{background:none;border:none;color:var(--slate2);font-size:18px;cursor:pointer;padding:4px;line-height:1;-webkit-tap-highlight-color:transparent;}
 .roster-remove-btn:active{color:var(--red);}
 .add-player-row{display:flex;gap:8px;margin-bottom:8px;}
-.add-player-num{width:60px;background:var(--navy2);border:1px solid var(--border);color:var(--white);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;text-align:center;padding:11px 6px;-webkit-appearance:none;}
+.add-player-num{width:60px;background:var(--navy2);border:1px solid var(--border);color:var(--white);font-family:var(--head),sans-serif;font-weight:700;font-size:16px;text-align:center;padding:11px 6px;-webkit-appearance:none;}
 .add-player-num:focus{outline:1px solid var(--orange);}
 .add-player-name{flex:1;background:var(--navy2);border:1px solid var(--border);color:var(--white);font-family:'Inter',sans-serif;font-size:14px;padding:11px 12px;}
 .add-player-name::placeholder{color:var(--slate2);}
 .add-player-name:focus{outline:1px solid var(--orange);}
-.add-player-btn{background:var(--navy2);border:1px solid var(--green-bord);color:var(--green);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:0.06em;padding:11px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.add-player-btn{background:var(--navy2);border:1px solid var(--green-bord);color:var(--green);font-family:var(--head),sans-serif;font-weight:700;font-size:15px;letter-spacing:0.06em;padding:11px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .add-player-btn:active{background:var(--green-dim);}
 .verify-nav{display:flex;gap:10px;margin-top:8px;}
-.secondary-btn{flex:1;background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.06em;padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.secondary-btn{flex:1;background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:var(--head),sans-serif;font-weight:700;font-size:16px;letter-spacing:0.06em;padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .secondary-btn:active{background:rgba(255,255,255,0.04);}
 
 /* ── Game screen ────────────────────────────────────── */
@@ -114,7 +119,7 @@ body{display:flex;flex-direction:column;}
 .stat-section-label:first-child{margin-top:0;}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;}
 .stat-grid.three-col{grid-template-columns:1fr 1fr 1fr;}
-.stat-btn{border:1px solid var(--border);background:var(--navy2);color:var(--white);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:0.04em;padding:16px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;-webkit-tap-highlight-color:transparent;transition:all 0.1s;}
+.stat-btn{border:1px solid var(--border);background:var(--navy2);color:var(--white);font-family:var(--head),sans-serif;font-weight:700;font-size:17px;letter-spacing:0.04em;padding:16px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;-webkit-tap-highlight-color:transparent;transition:all 0.1s;}
 .stat-btn:active{transform:scale(0.96);}
 .stat-btn .stat-sub{font-size:10px;font-weight:600;letter-spacing:0.1em;color:var(--slate2);}
 .stat-btn.made{border-color:var(--green-bord);color:var(--green);}
@@ -150,7 +155,7 @@ body{display:flex;flex-direction:column;}
 .player-row-btn.home-player:active{background:rgba(96,165,250,0.18);}
 .player-row-btn.away-player{background:rgba(240,90,26,0.07);}
 .player-row-btn.away-player:active{background:rgba(240,90,26,0.18);}
-.player-num{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;color:var(--slate2);width:28px;flex-shrink:0;text-align:center;}
+.player-num{font-family:var(--head),sans-serif;font-weight:700;font-size:16px;color:var(--slate2);width:28px;flex-shrink:0;text-align:center;}
 .player-team-tag{font-size:10px;font-weight:600;letter-spacing:0.08em;padding:2px 5px;margin-left:auto;flex-shrink:0;}
 .player-team-tag.home-tag{background:rgba(96,165,250,0.12);color:var(--home-accent);}
 .player-team-tag.away-tag{background:rgba(240,90,26,0.10);color:var(--away-accent);}
@@ -162,7 +167,7 @@ body{display:flex;flex-direction:column;}
 .overlay.open{display:flex;align-items:flex-start;justify-content:center;}
 .overlay-box{background:var(--navy2);border:1px solid var(--border);width:100%;max-width:480px;margin-top:8px;overflow:hidden;}
 .overlay-header{padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
-.overlay-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:0.04em;}
+.overlay-title{font-family:var(--head),sans-serif;font-weight:800;font-size:20px;letter-spacing:0.04em;}
 .overlay-sub{font-size:12px;color:var(--slate);margin-top:2px;}
 .overlay-close{background:none;border:none;color:var(--slate2);font-size:22px;cursor:pointer;padding:0;line-height:1;flex-shrink:0;}
 .overlay-body{padding:0 0 14px;}
@@ -170,7 +175,7 @@ body{display:flex;flex-direction:column;}
 
 /* ── Box score overlay ──────────────────────────────── */
 .bs-modal-team{padding:0 14px 4px;}
-.bs-modal-team-label{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;letter-spacing:0.06em;padding:12px 0 6px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.bs-modal-team-label{font-family:var(--head),sans-serif;font-weight:800;font-size:16px;letter-spacing:0.06em;padding:12px 0 6px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
 .bs-modal-team-label .score-badge{font-size:24px;color:var(--orange);}
 .bs-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:4px;}
 .bs-tbl th{font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--slate2);padding:5px 4px;text-align:center;background:var(--navy3);position:sticky;top:0;}
@@ -182,7 +187,7 @@ body{display:flex;flex-direction:column;}
 .edit-log-list{display:flex;flex-direction:column;gap:4px;max-height:55vh;overflow-y:auto;padding:14px;}
 .edit-log-item{display:flex;align-items:center;justify-content:space-between;background:var(--navy3);border:1px solid var(--border);padding:8px 10px;gap:8px;}
 .edit-log-text{flex:1;min-width:0;}
-.edit-log-stat{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;color:var(--orange);}
+.edit-log-stat{font-family:var(--head),sans-serif;font-weight:700;font-size:13px;color:var(--orange);}
 .edit-log-name{font-size:11px;color:var(--slate);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .edit-log-actions{display:flex;gap:4px;flex-shrink:0;}
 .edit-reassign-btn{background:none;border:1px solid var(--blue-bord);color:var(--blue);font-size:10px;font-weight:600;padding:4px 7px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -191,16 +196,16 @@ body{display:flex;flex-direction:column;}
 .edit-delete-btn:active{background:var(--red-dim);}
 
 /* ── Export screen ──────────────────────────────────── */
-.finish-title{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:28px;margin-bottom:4px;}
+.finish-title{font-family:var(--head),sans-serif;font-weight:900;font-size:28px;margin-bottom:4px;}
 .finish-sub{font-size:13px;color:var(--slate);margin-bottom:20px;}
-.bs-team-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:17px;letter-spacing:0.04em;color:var(--orange);margin:16px 0 8px;}
+.bs-team-title{font-family:var(--head),sans-serif;font-weight:800;font-size:17px;letter-spacing:0.04em;color:var(--orange);margin:16px 0 8px;}
 .export-box{background:var(--navy2);border:1px solid var(--border);padding:14px;margin-bottom:16px;}
 .export-label{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--slate2);margin-bottom:8px;}
 .export-code{font-family:monospace;font-size:11px;color:#7DD3FC;white-space:pre-wrap;word-break:break-all;line-height:1.6;max-height:240px;overflow-y:auto;}
-.copy-btn{width:100%;background:var(--orange);border:none;color:var(--white);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;letter-spacing:0.08em;padding:16px;cursor:pointer;margin-bottom:10px;-webkit-tap-highlight-color:transparent;}
+.copy-btn{width:100%;background:var(--orange);border:none;color:var(--white);font-family:var(--head),sans-serif;font-weight:800;font-size:18px;letter-spacing:0.08em;padding:16px;cursor:pointer;margin-bottom:10px;-webkit-tap-highlight-color:transparent;}
 .copy-btn:active{opacity:0.85;}
 .copy-btn.copied{background:var(--green);}
-.new-game-btn{width:100%;background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.06em;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.new-game-btn{width:100%;background:var(--navy2);border:1px solid var(--border);color:var(--slate);font-family:var(--head),sans-serif;font-weight:700;font-size:16px;letter-spacing:0.06em;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .new-game-btn:active{background:rgba(255,255,255,0.04);}
 
 /* ── Saved games, save status, score check ── */
@@ -791,6 +796,22 @@ function updateFoulDisplay() {
 // ═══════════════════════════════════════════════════
 // SETUP SCREEN
 // ═══════════════════════════════════════════════════
+// Heading fonts a league can pick in league.js. Keep the same list in both pages.
+const FONTS = {
+  classic: ['Barlow Condensed', ''],
+  bold:    ['Oswald', 'Oswald:wght@400;600;700'],
+  modern:  ['Saira Condensed', 'Saira+Condensed:wght@400;600;700;800;900'],
+  clean:   ['Archivo Narrow', 'Archivo+Narrow:wght@400;600;700'],
+  sharp:   ['Rajdhani', 'Rajdhani:wght@400;600;700']
+};
+function applyFont() {
+  const f = FONTS[LEAGUE.font];
+  if (!f || !f[1]) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet'; link.href = 'https://fonts.googleapis.com/css2?family=' + f[1] + '&display=swap';
+  document.head.appendChild(link);
+  document.documentElement.style.setProperty('--head', "'" + f[0] + "'");
+}
 document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('roster-error').style.display=ROSTER_OK?'none':'block';
   document.getElementById('storage-error').style.display=writeGames(readGames())?'none':'block';
@@ -799,6 +820,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var c=LEAGUE.colors, css=document.documentElement.style;
     css.setProperty('--navy',c.background); css.setProperty('--navy2',c.panel); css.setProperty('--navy3',c.panelLight);
     css.setProperty('--orange',c.accent);
+    applyFont();
   }
   setUpSending();
   renderSavedGames();

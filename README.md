@@ -1,6 +1,6 @@
 # League Hub and Scorekeeper
 
-Each league is one folder with seven files:
+Each league is one folder with these files:
 
 | File | What it holds | Changes |
 |---|---|---|
@@ -10,6 +10,7 @@ Each league is one folder with seven files:
 | `logos.js` | League and team logos | At setup |
 | `index.html` | The Hub | Same in every league |
 | `scorekeeper.html` | The Scorekeeper | Same in every league |
+| `icon-*.png`, `app.webmanifest` | The Home Screen icon, made by `tools/icons.js` | When the name, colors or logo change |
 | `sw.js` | Opens the Scorekeeper with no signal | Same in every league |
 
 The main folder is BYL Hoops. `demo/` is a sample league with made-up teams and players.
@@ -21,8 +22,20 @@ The main folder is BYL Hoops. `demo/` is a sample league with made-up teams and 
 3. In `roster.js`, list the teams and players. Give every player a permanent id.
 4. In `logos.js`, replace the logos. A team without one shows its name only.
 5. In `stats.js`, empty the braces.
-6. Change the `<title>` line in both HTML files.
-7. Run `node tools/check.js`.
+6. Make the Home Screen icon: `npm ci` in `server/`, then `CHROME=/path/to/chrome node tools/icons.js your-folder`.
+7. Change the `<title>` line in both HTML files.
+8. Run `node tools/check.js`.
+
+## A league's own look
+
+All of it is in `league.js`, and applies to the Hub and the Scorekeeper.
+
+- `colors`: keep `background` and the panels dark, because the text is white.
+- `font`: the heading font. `"classic"` (used when it is left out), `"bold"`, `"modern"`, `"clean"` or `"sharp"`. Small text is the same everywhere.
+- `shortName`: the name under the Home Screen icon. Phones cut off names longer than about 12 letters.
+- No logo: set `LEAGUE_LOGO` to `""` in `logos.js`. The icon then shows the league's initials.
+
+`server/parkside/` is a sample in electric blue and gray.
 
 ## Publish a week
 

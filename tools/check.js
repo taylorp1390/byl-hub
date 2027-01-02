@@ -1,12 +1,15 @@
 // Checks every league before publishing. Run: node tools/check.js
-// The main folder and each subfolder with a league.js count as a league, plus the practice league.
+// The main folder and each subfolder with a league.js count as a league, plus the test site's made-up ones.
 // Problems stop a release. "Look at" lines don't, because a league can have a good reason for them.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const { likelySame } = require('./names.js');
+const { likelySame } = require('./names.js'), { leagues } = require('./leagues.js'), { SIZES, manifest } = require('./icons.js');
 const root = path.join(__dirname, '..');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const load = code => vm.runInNewContext(code + '\n;({LEAGUE, SCHEDULE, TEAMS_BASE, PLAYERS_BASE, TEAM_LOGOS, GAME_STATS})');
+// The heading fonts are listed in the Hub, so this reads them from there.
+const FONTS = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/const FONTS = \{([\s\S]*?)\n\};/)[1].matchAll(/^ {2}(\w+):/gm)].map(m => m[1]);
+
+const load = code => vm.runInNewContext(code + '\n;({LEAGUE, SCHEDULE, TEAMS_BASE, PLAYERS_BASE, LEAGUE_LOGO, TEAM_LOGOS, GAME_STATS})');
 
 // What is wrong with a date like "Tue, Jan 5, 2027", or null.
 function dateProblem(text) {
@@ -23,6 +26,9 @@ function checkLeague(L) {
   const teams = {}, players = {}, rules = L.LEAGUE.rules;
   if (rules.tiebreak && !['head to head', 'point difference'].includes(rules.tiebreak)) bad('rules.tiebreak must be "head to head" or "point difference"');
   if (rules.forfeitPoints !== undefined && !(Number.isInteger(rules.forfeitPoints) && rules.forfeitPoints >= 0)) bad('rules.forfeitPoints must be 0 or more');
+
+  if (L.LEAGUE.font !== undefined && !FONTS.includes(L.LEAGUE.font)) bad('font must be one of: ' + FONTS.join(', '));
+  Object.entries(L.LEAGUE.colors).forEach(([name, c]) => { if (!/^#[0-9a-f]{6}$/i.test(c)) bad('color ' + name + ' should look like "#1F7BFF"'); });
 
   L.TEAMS_BASE.forEach(t => { if (teams[t.name]) bad('two teams are named ' + t.name); teams[t.name] = t.id; });
   const teamIds = Object.values(teams);
@@ -105,10 +111,15 @@ function checkFiles(dir, L) {
   return problems;
 }
 
+// The Home Screen icon must match the league's current name, colors and logo.
+function checkIcon(dir, L) {
+  const has = f => fs.existsSync(path.join(dir, f)), file = path.join(dir, 'app.webmanifest');
+  const ok = SIZES.every(n => has('icon-' + n + '.png')) && has('app.webmanifest') && fs.readFileSync(file, 'utf8') === manifest(L.LEAGUE, L.LEAGUE_LOGO);
+  return ok ? [] : ['the Home Screen icon is missing or out of date (run node tools/icons.js)'];
+}
+
 function main() {
-  const folders = ['.'].concat(fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, d, 'league.js'))));
   const ids = {}; let failed = false;
-  const read = (dir, f) => fs.readFileSync(path.join(root, dir, f), 'utf8');
   const report = (where, L, extra) => {
     const { problems, look } = checkLeague(L); problems.push(...extra);
     if (ids[L.LEAGUE.id]) problems.push('league id "' + L.LEAGUE.id + '" is already used by ' + ids[L.LEAGUE.id]);
@@ -118,12 +129,10 @@ function main() {
     problems.forEach(m => console.error('  PROBLEM: ' + m));
     if (problems.length) failed = true;
   };
-  folders.forEach(f => {
-    const L = load(['league.js', 'roster.js', 'logos.js', 'stats.js'].map(x => read(f, x)).join('\n'));
-    report(f, L, checkFiles(path.join(root, f), L));
+  leagues().forEach(({ dir, files, own }) => {
+    const L = load(Object.values(files).join('\n')), at = path.join(root, dir);
+    report(dir, L, [...(own ? checkFiles(at, L) : []), ...checkIcon(at, L)]);
   });
-  // The practice league borrows the demo's teams.
-  report('server/practice', load([read('server/practice', 'league.js'), read('demo', 'roster.js'), read('demo', 'logos.js'), 'const GAME_STATS = {};'].join('\n')), []);
   if (failed) { console.error('\nFix the problems before publishing.'); process.exit(1); }
   console.log('All checks passed');
 }

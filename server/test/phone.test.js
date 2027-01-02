@@ -215,4 +215,20 @@ test('the same name as a roster player is only joined when the scorer says so', 
   await c.close();
 });
 
+test('each league opens in its own colors, font and Home Screen icon', async () => {
+  const c = await phone(), p = watch(await c.newPage());
+  await p.goto(site.url + '/parkside/');
+  const look = () => p.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--orange').trim(), s.getPropertyValue('--head').trim()]; });
+  assert.deepEqual(await look(), ['#1F7BFF', "'Oswald'"]);
+  assert.equal(await p.isVisible('#brand-logo'), false); assert.equal(await p.textContent('#brand-name'), 'Parkside League');
+  assert.equal(await p.getAttribute('meta[name="apple-mobile-web-app-title"]', 'content'), 'Parkside');
+  const app = await p.evaluate(async () => { const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+    const sizes = await Promise.all([document.querySelector('link[rel=apple-touch-icon]').href, ...m.icons.map(i => i.src)].map(async u => (await createImageBitmap(await (await fetch(u)).blob())).width)); return [m.name, m.short_name, sizes]; });
+  assert.deepEqual(app, ['Parkside League', 'Parkside', [180, 192, 512]]);
+  await p.goto(site.url + '/parkside/scorekeeper.html'); assert.deepEqual(await look(), ['#1F7BFF', "'Oswald'"]);
+  assert.equal(await p.locator('link[rel=manifest]').count(), 0); // it would drop the scorer's own link
+  await p.goto(site.url + '/demo/'); assert.deepEqual(await look(), ['#2DB38A', "'Barlow Condensed'"]);
+  await c.close();
+});
+
 test('nothing went wrong on any page', () => assert.deepEqual(errors, []));

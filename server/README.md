@@ -2,7 +2,7 @@
 
 A scorer taps **Send game**. The game waits on a private list at `/approve`. Approving it updates that league's Hub.
 
-This folder is a Cloudflare Worker with a small D1 database. It publishes only the made-up leagues listed in `build.js`: the demo league, and a practice league with games still to play. GitHub Pages does not use it, and the Send button stays hidden there.
+This folder is a Cloudflare Worker with a small D1 database. It publishes only the made-up leagues listed in `build.js`: the demo league, a practice league with games still to play, and Parkside League, which shows the demo's results in another league's colors and font. GitHub Pages does not use it, and the Send button stays hidden there.
 
 | File | What it does |
 |---|---|

@@ -2,11 +2,15 @@
 // Only the leagues listed here are published. Everything comes out in public/ and src/leagues.generated.js.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..'), out = path.join(__dirname, 'public');
+const { borrowed } = require('../tools/leagues.js'), { SIZES } = require('../tools/icons.js');
 const FILES = ['index.html', 'scorekeeper.html', 'sw.js', 'league.js', 'roster.js', 'logos.js', 'stats.js'];
+const ICONS = ['app.webmanifest', ...SIZES.map(n => 'icon-' + n + '.png')];
 const SITES = [
   { from: 'demo' },
   // The demo's teams with its own schedule and no results yet.
-  { from: 'demo', settings: 'server/practice/league.js', emptyStats: true }
+  { from: 'demo', settings: 'server/practice' },
+  // The demo's results in another league's colors and font.
+  { from: 'demo', settings: 'server/parkside' }
 ];
 
 // "Tue, Jan 5, 2027" and "7:00 PM" in the league's time zone, as a moment in time.
@@ -27,8 +31,7 @@ const leagues = {};
 SITES.forEach(site => {
   const src = {};
   FILES.forEach(f => { src[f] = fs.readFileSync(path.join(root, site.from, f), 'utf8'); });
-  if (site.settings) src['league.js'] = fs.readFileSync(path.join(root, site.settings), 'utf8');
-  if (site.emptyStats) src['stats.js'] = 'const GAME_STATS = {};\n';
+  if (site.settings) Object.assign(src, borrowed(site.settings).files);
   const L = vm.runInNewContext(['league.js', 'roster.js', 'stats.js'].map(f => src[f]).join('\n') + '\n;({LEAGUE, SCHEDULE, TEAMS_BASE, PLAYERS_BASE, GAME_STATS})');
   const id = L.LEAGUE.id;
   if (!/^[a-z0-9-]+$/.test(id) || ['api', 'approve', 'setup'].includes(id) || leagues[id]) throw new Error('Bad or repeated league id: ' + id);
@@ -53,6 +56,7 @@ SITES.forEach(site => {
   };
   fs.mkdirSync(path.join(out, id), { recursive: true });
   FILES.forEach(f => fs.writeFileSync(path.join(out, id, f), src[f]));
+  ICONS.forEach(f => fs.copyFileSync(path.join(root, site.settings || site.from, f), path.join(out, id, f)));
 });
 fs.writeFileSync(path.join(__dirname, 'src/leagues.generated.js'), '// Made by build.js. Do not edit.\nexport default ' + JSON.stringify(leagues) + ';\n');
 console.log('Built: ' + Object.values(leagues).map(l => l.name).join(', '));
